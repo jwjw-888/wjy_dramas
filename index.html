@@ -38,7 +38,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent)}
 .tabs{display:flex;gap:26px;margin:16px 0 0;padding:0 4px}
 .tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:8px 2px;color:var(--mute);letter-spacing:.12em}
 .tabs button.on{border-color:var(--accent);color:var(--accent)}
-.scroll{overflow-x:auto}
+.scroll{overflow-x:auto}@media(min-width:701px){#vScenes{max-height:72vh;overflow:auto;scrollbar-color:#6a6a78 #1b1b21}#vScenes::-webkit-scrollbar{width:12px;height:12px}#vScenes::-webkit-scrollbar-thumb{background:#6a6a78;border-radius:6px}#vScenes::-webkit-scrollbar-track{background:#1b1b21}}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{padding:10px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;white-space:nowrap}
 td.wrap{white-space:nowrap}
