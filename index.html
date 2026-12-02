@@ -38,7 +38,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent)}
 .tabs{display:flex;gap:26px;margin:16px 0 0;padding:0 4px}
 .tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:8px 2px;color:var(--mute);letter-spacing:.12em}
 .tabs button.on{border-color:var(--accent);color:var(--accent)}
-.scroll{overflow-x:auto}@media(min-width:701px){#vScenes{max-height:72vh;overflow:auto;scrollbar-color:#6a6a78 #1b1b21}#vScenes::-webkit-scrollbar{width:12px;height:12px}#vScenes::-webkit-scrollbar-thumb{background:#6a6a78;border-radius:6px}#vScenes::-webkit-scrollbar-track{background:#1b1b21}}
+.scroll{overflow-x:auto}.hbar{display:flex;align-items:center;gap:8px;margin:8px 0}.hbar input{flex:1;accent-color:#c9a86a}.hbar button{flex:none;background:#24242b;color:#f3ecd9;border:1px solid #3a3a43;border-radius:6px;padding:4px 12px;font-size:15px;cursor:pointer}@media(min-width:701px){#vScenes{max-height:72vh;overflow:auto;scrollbar-color:#6a6a78 #1b1b21}#vScenes::-webkit-scrollbar{width:12px;height:12px}#vScenes::-webkit-scrollbar-thumb{background:#6a6a78;border-radius:6px}#vScenes::-webkit-scrollbar-track{background:#1b1b21}}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{padding:10px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;white-space:nowrap}
 td.wrap{white-space:nowrap}
@@ -2355,6 +2355,14 @@ function overStat(rows){
     return{r,n:m.length,p:m.reduce((a,x)=>a+(x.s.pages||0),0),q}});
   return`<div class="overstat"><h4>五位角色过期未拍</h4>${L.map(o=>`<div class="ov"><b class="${o.r===PINK?'pk':''}">${esc(o.r)}</b><span>${o.n} 场</span><span>${fmt(o.p)} 页</span>${o.q?`<small>(含「？」${o.q} 场)</small>`:''}</div>`).join('')}</div>`;
 }
+function hBarSync(){const v=document.getElementById('vScenes');if(!v)return;let bar=document.getElementById('hBar');const need=innerWidth>700&&v.scrollWidth>v.clientWidth+2;if(!need){if(bar)bar.remove();return}
+if(!bar){bar=document.createElement('div');bar.id='hBar';bar.className='hbar';bar.innerHTML='<button type="button" data-d="-300">◀</button><input type="range" min="0" step="1" value="0"><button type="button" data-d="300">▶</button>';v.parentNode.insertBefore(bar,v);
+bar.querySelectorAll('button').forEach(b=>b.onclick=()=>v.scrollBy({left:+b.dataset.d,behavior:'smooth'}));
+bar.querySelector('input').oninput=e=>{v.scrollLeft=+e.target.value};}
+if(!v._hb){v._hb=1;v.addEventListener('scroll',()=>{const i=document.querySelector('#hBar input');if(i)i.value=v.scrollLeft})}
+const inp=bar.querySelector('input');inp.max=v.scrollWidth-v.clientWidth;inp.value=v.scrollLeft}
+document.addEventListener('DOMContentLoaded',()=>{const v=document.getElementById('vScenes');if(v)new MutationObserver(hBarSync).observe(v,{childList:true});});
+window.addEventListener('resize',hBarSync);
 function schList(){
   const {P,days,ADD,shot,diffOf,dfl,dfHTML,over}=planDiff();
   const q=toSimp(SCHF.q.trim()).split(/\s+/).filter(Boolean);
