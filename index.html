@@ -385,7 +385,7 @@ body.mview .hintCard{display:block}
 .pl-tbl{width:max-content;border-collapse:collapse;font-size:13.5px}
 .pl-tbl th{position:sticky;top:0;background:#1b1b21;color:var(--mute);font-weight:500;text-align:left;padding:8px 10px;white-space:nowrap;border-bottom:1px solid #3a3a43}
 .pl-tbl td{padding:8px 10px;vertical-align:top;border-bottom:1px solid #5c5c68;white-space:nowrap}
-.pl-tbl td.wrap{white-space:normal;min-width:110px;max-width:240px}
+.pl-tbl td.wrap{white-space:normal;word-break:keep-all;min-width:110px;max-width:240px}
 .pl-tbl td.num,.pl-tbl th.num{text-align:right}
 .pl-tbl .dfx{margin-left:4px;color:#ef2b2b;font:900 16px/1 sans-serif;font-style:normal}.pl-tbl td.dfc{min-width:200px}.pl-tbl td.dfc .pl-diff{margin-top:0}
 .pl-tbl td.hn{color:#ffc27a}.pl-tbl td.ntc{background:#1b2b52;color:#cfe0ff}
@@ -2356,7 +2356,10 @@ function overStat(rows){
     return{r,n:m.length,p:m.reduce((a,x)=>a+(x.s.pages||0),0),q}});
   return`<div class="overstat"><h4>五位角色过期未拍</h4>${L.map(o=>`<div class="ov"><b class="${o.r===PINK?'pk':''}">${esc(o.r)}</b><span>${o.n} 场</span><span>${fmt(o.p)} 页</span>${o.q?`<small>(含「？」${o.q} 场)</small>`:''}</div>`).join('')}</div>`;
 }
-const wrapN=(t,n)=>{const c=Array.from(String(t??''));let o='';c.forEach((ch,i)=>{if(i&&i%n===0)o+='<br>';o+=esc(ch)});return o};
+const brk=(t,n)=>{const c=Array.from(cut(t??''));const DL='/()（）、，,·・-—－ ';const L=[];let i=0;
+  while(c.length-i>n){let e=i+n,k=-1;for(let p=e;p>i+1;p--){if(DL.includes(c[p-1])){k=p;break}}if(k<0)k=e;if(c.length-k<2)k=c.length-2;L.push(c.slice(i,k).join(''));i=k}
+  L.push(c.slice(i).join(''));return L.map(esc).join('<br>')};
+const wrapN=(t,n)=>brk(t,n);
 function hBarSync(){const v=document.getElementById('vScenes');if(!v)return;let bar=document.getElementById('hBar');const need=innerWidth>700&&v.scrollWidth>v.clientWidth+2;if(!need){if(bar)bar.remove();return}
 if(!bar){bar=document.createElement('div');bar.id='hBar';bar.className='hbar';bar.innerHTML='<button type="button" data-d="-300">◀</button><input type="range" min="0" step="1" value="0"><button type="button" data-d="300">▶</button>';v.parentNode.insertBefore(bar,v);
 bar.querySelectorAll('button').forEach(b=>b.onclick=()=>v.scrollBy({left:+b.dataset.d,behavior:'smooth'}));
@@ -2393,7 +2396,7 @@ function schList(){
     ${meta?`<div class="m">${meta}</div>`:''}${(s.hint||s.act)?`<div class="hn">⚠ ${esc([s.hint,s.act].filter(Boolean).join(' · '))}</div>`:''}${s.summary?`<div class="t">${esc(cut(s.summary))}</div>`:''}
     ${s.cast.length?`<div class="c">${chips(s)}</div>`:''}</div>`};
   const trow=x=>{const s=x.s,d=s.add?{m:'',d:'',n:'',wk:''}:days[s.day],isShot=s.add||shot.has(s.ep+'|'+s.sc),night=/夜/.test(s.light||'');
-    return`<tr class="${isShot?'shotrow':''}${dfl(s)&&!over(s)?' hasdiff':''}"><td class="c1">${s.add?esc(dm(s))+'<br><small>加戏</small>':d.m+'/'+d.d+'<br><small>DAY'+d.n+'</small>'}</td><td class="c2">${esc(s.ep)}</td><td>${esc(s.sc)}${dfl(s)&&!over(s)?(s.add?'<b class="dfx" title="原大计划无">⭐</b>':'<b class="dfx" title="和实拍有差异">♦️</b>'):''}${isShot?'<i class="pl-shot">已拍</i>':''}</td><td class="${night?'ntc':''}">${esc(s.light||'')}</td><td>${esc(s.io||'')}</td><td>${esc(s.season||'')}</td><td class="wrap sm">${wrapN(cut(s.summary||''),16)}</td><td class="wrap">${chipsDesk(s)}</td><td class="num">${s.pages!=null?fmt(s.pages):esc(s.pnote||'')}</td><td class="wrap">${esc(s.loc||'')}</td><td>${esc(s.region||'')}</td><td class="wrap">${esc(s.main||'')}</td><td class="wrap">${wrapN(s.sub,10)}</td><td class="wrap hn">${esc([s.hint,s.act].filter(Boolean).join(' · '))}</td><td class="wrap dfc">${dfHTML(s)}</td></tr>`};
+    return`<tr class="${isShot?'shotrow':''}${dfl(s)&&!over(s)?' hasdiff':''}"><td class="c1">${s.add?esc(dm(s))+'<br><small>加戏</small>':d.m+'/'+d.d+'<br><small>DAY'+d.n+'</small>'}</td><td class="c2">${esc(s.ep)}</td><td>${esc(s.sc)}${dfl(s)&&!over(s)?(s.add?'<b class="dfx" title="原大计划无">⭐</b>':'<b class="dfx" title="和实拍有差异">♦️</b>'):''}${isShot?'<i class="pl-shot">已拍</i>':''}</td><td class="${night?'ntc':''}">${esc(s.light||'')}</td><td>${esc(s.io||'')}</td><td>${esc(s.season||'')}</td><td class="wrap sm">${wrapN(cut(s.summary||''),16)}</td><td class="wrap">${chipsDesk(s)}</td><td class="num">${s.pages!=null?fmt(s.pages):esc(s.pnote||'')}</td><td class="wrap">${brk(s.loc||'',10)}</td><td>${esc(s.region||'')}</td><td class="wrap">${brk(s.main||'',10)}</td><td class="wrap">${wrapN(s.sub,10)}</td><td class="wrap hn">${brk([s.hint,s.act].filter(Boolean).join(' · '),16)}</td><td class="wrap dfc">${dfHTML(s)}</td></tr>`};
   const head=SCOLS.map(([key,lab,cls])=>key==='cast'||key==='diff'?`<th>${lab}</th>`:`<th class="sortable${cls?' '+cls:''}${k===key?' sorted':''}" data-sk="${key}" title="点一下排序,再点一下反向">${lab}<i>${k===key?(dir>0?'▲':'▼'):''}</i></th>`).join('');
   $('#schList').innerHTML=rows.length?`<div class="pl-cards"><div class="pl-list">${rows.map(card).join('')}</div><div class="tot" style="color:var(--accent);font-size:13px;padding:10px 4px">合计 ${rows.length} 场 · ${fmt(tp)} 页</div></div>
   <div class="scroll mtable pl-tblwrap"><table class="pl-tbl"><thead><tr>${head}</tr></thead><tbody>${rows.map(trow).join('')}</tbody><tfoot><tr><th colspan="9" style="text-align:left">合计 ${rows.length} 场</th><th colspan="6" class="num" style="text-align:left">${fmt(tp)} 页</th></tr></tfoot></table></div>
