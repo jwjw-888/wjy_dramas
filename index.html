@@ -2264,15 +2264,16 @@ const NOTSAME=[['25','24']]; // 用户指定:场次表 25集24(青雷闯讼铺�
 const isNS=(ep,sc)=>NOTSAME.some(m=>m[0]===String(ep)&&m[1]===String(sc));
 const SAME_MANUAL=[['20','21','19'],['26','20','21']]; // 用户指定:[集, 场次表场号, 日程表场号] 内容相同、拍摄时改了场号(20集19→21:乔装货郎盯梢)
 let _LN=null;
-function lnOf(s){ // 场次表没有日夜/内外:从大计划对应的场次带过来(大计划没写就不标);对应多场且不同时,各取不重复的值
-  if(!PLAN)return'';
+function lnOf(s){ // 日夜内外先取大计划对应的场次;大计划没写(如 加戏/⭐)则用场次表 Excel 的 s.ln / s.io
+  const fb=[s.ln,s.io].filter(Boolean).join(' · ');
+  if(!PLAN)return fb;
   if(!_LN||_LN.n!==S.scenes.length||_LN.p!==PLAN){_LN={n:S.scenes.length,p:PLAN,m:new Map(),t:new Map()};
     S.scenes.forEach(d=>{const ms=PLAN.scenes.filter(ps=>(String(ps.ep)===String(d.ep)&&String(ps.sc)===String(d.sc)&&!isNS(d.ep,d.sc))||sameScene(d,ps));
       const u=k=>[...new Set(ms.map(p=>String(p[k]||'').trim()).filter(Boolean))];
       const a=u('light').join('/'),b=u('io').join('/');_LN.m.set(d.id,[a,b].filter(Boolean).join(' · '));_LN.t.set(d.id,[a,b])})}
-  return _LN.m.get(s.id)||'';
+  return _LN.m.get(s.id)||fb;
 }
-function lnTags(s){lnOf(s);return(_LN&&_LN.t.get(s.id))||['','']}
+function lnTags(s){lnOf(s);const t=(_LN&&_LN.t.get(s.id))||['',''];return(t[0]||t[1])?t:[s.ln||'',s.io||'']}
 const MERGED=[['14','23','23B']]; // 用户指定:日程表 14集23A、23B 实拍合并成 23场(23A 走下面的 A 规则)
 function sameScene(d,ps){
   if(String(d.ep)!==String(ps.ep))return false;
