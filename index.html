@@ -2177,7 +2177,18 @@ function renderStats(rows){
 
 /* ---- 大计划:拍摄日程表(PDF) + 数据库场次 合并统计(独立页面,不影响其他统计) ---- */
 let PLAN=null,PLANERR=false,planSort='p',planLead='祝阮/阮卿卿',COV=false,SCH=false;
-fetch('plan.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{PLAN=j;if(tab==='plan'||tab==='scenes')render()}).catch(()=>{PLANERR=true;if(tab==='plan')render()});
+let PLVIEW='11';
+const PLJ=u=>fetch(u,{cache:'no-cache'}).then(r=>r.json());
+Promise.all([PLJ('plan.json'),PLJ('plan12.json')]).then(([a,b])=>{const off=a.days.length;
+  PLAN={src:a.src,roles:a.roles,allRoles:[...new Set([...a.roles,...b.roles])],
+    days:[...a.days.map(d=>({...d,pl:'11'})),...b.days.map(d=>({...d,pl:'12'}))],
+    scenes:[...a.scenes.map(x=>({...x,pl:'11'})),...b.scenes.map(x=>({...x,pl:'12',day:x.day+off}))]};
+  PLAN.k12=new Set(PLAN.scenes.filter(x=>x.pl==='12').map(x=>x.ep+'|'+x.sc));
+  if(tab==='plan'||tab==='scenes')render()}).catch(()=>{PLANERR=true;if(tab==='plan')render()});
+const ePS=()=>PLAN.scenes.filter(x=>!(x.pl==='11'&&PLAN.k12.has(x.ep+'|'+x.sc))); // 两版合并统计:同集同场号以 12 月版为准,11 月版那一场不计入
+const vPS=()=>PLAN.scenes.filter(x=>x.pl===PLVIEW); // 大计划日程页目前看的那一版
+const vDays=()=>PLAN.days.filter(d=>d.pl===PLVIEW);
+const inV=x=>{const q=[...String(x.dbdate||'').matchAll(/(\d+)\D+(\d+)/g)][0];if(!q)return PLVIEW==='12';const md=+q[1]*100+ +q[2];return PLVIEW==='12'?md>=1201:md<1201}; // 加戏:12/1 以后归 12 月版
 function coHTML(all,roles,lead,selId){
   const bar=pc=>`<div class="meter"><i style="width:${Math.min(100,pc)}%"></i></div>`;
   if(!roles.includes(lead))lead=PINK;
@@ -2201,24 +2212,24 @@ function renderPlan(){
   if(!PLAN){box.innerHTML=`<div class="empty">${PLANERR?'大计划资料读取失败,请重新整理页面':'读取大计划资料中…'}</div>`;return}
   if(SCH){renderSched(box);return}
   const m=new Map();
-  PLAN.scenes.forEach(s=>m.set(s.ep+'|'+s.sc,{p:num(s.pages),cast:new Set(s.cast),src:'plan'}));
+  ePS().forEach(s=>m.set(s.ep+'|'+s.sc,{p:num(s.pages),cast:new Set(s.cast),src:'plan'}));
   let ov=0,ovp=0;
   // 拍摄时场号拆分/改字母(如 日程 15集4场 → 场次表 4A、4B;8集21A → 21B):以场次表为准,扣除日程表对应的那一场
   const dbk=new Set(S.scenes.map(s=>String(s.ep)+'|'+String(s.sc))),nb=x=>{const q=/^(\d+)[A-Z]?$/.exec(String(x));return q?q[1]:null};
   const gone=new Set();
-  PLAN.scenes.forEach(ps=>{const pk=ps.ep+'|'+ps.sc;if(!dbk.has(pk)&&!gone.has(pk)&&S.scenes.some(d=>sameScene(d,ps))){gone.add(pk);ov++;ovp+=num(ps.pages)||0;m.delete(pk)}});
+  ePS().forEach(ps=>{const pk=ps.ep+'|'+ps.sc;if(!dbk.has(pk)&&!gone.has(pk)&&S.scenes.some(d=>sameScene(d,ps))){gone.add(pk);ov++;ovp+=num(ps.pages)||0;m.delete(pk)}});
   S.scenes.forEach(s=>{const k=String(s.ep)+'|'+String(s.sc);const o=m.get(k),cs=new Set(S.roles.filter(r=>s.cast[r]===1));if(o){ov++;ovp+=o.p||0}m.set(k,{p:num(s.pages)!==null?num(s.pages):(o?o.p:null),cast:cs,src:'db'})}); // 同一集同一场两边都有时只算一次:页数和角色都以数据库(每天的场次表)为准
   const all=[...m.values()],nsc=all.length,total=all.reduce((a,x)=>a+(x.p||0),0);
-  const roles=[...S.roles];PLAN.scenes.forEach(s=>s.cast.forEach(r=>{if(!roles.includes(r))roles.push(r)}));
+  const roles=[...S.roles];ePS().forEach(s=>s.cast.forEach(r=>{if(!roles.includes(r))roles.push(r)}));
   const list=roles.map(r=>{let p=0,n=0;all.forEach(x=>{if(x.cast.has(r)){n++;p+=x.p||0}});return{r,p,n}}).sort((a,b)=>planSort==='n'?(b.n-a.n||b.p-a.p):(b.p-a.p||b.n-a.n));
   const bar=pc=>`<div class="meter"><i style="width:${Math.min(100,pc)}%"></i></div>`;
-  box.innerHTML=`<div class="bar sortbar topbtns"><button class="epbtn" id="plCo" type="button">🤝 角色对戏占比</button><button class="epbtn" id="plSch" type="button">📅 11月大计划日程</button></div>
+  box.innerHTML=`<div class="bar sortbar topbtns"><button class="epbtn" id="plCo" type="button">🤝 角色对戏占比</button><button class="epbtn" id="plSch" type="button">📅 大计划日程(11月/12月)</button></div>
   <div class="note"><b>大计划统计的算法</b>
-    <p>把「拍摄日程表」(PDF,${PLAN.scenes.length} 场)和网站数据库里的场次(${S.scenes.length} 场)合在一起统计,同一集同一场两边都有时只算一次(已拍过的重复场次共 ${ov} 场、${fmt(ovp)} 页,已从日程表里扣除;已拍的场次页数和角色都以每天的场次表(数据库)为准;集数和场号一样就是同一场,内容有改也不算加戏;日程表的一场在场次表拆成 A、B 场的,如 15集4场→4A、4B,也算同一场、不算加戏,只算场次表的),合计 <span class="hl">${nsc}</span> 场、<span class="hl">${fmt(total)}</span> 页。</p>
+    <p>把「拍摄日程表」(11 月版与 12 月版合并,共 ${ePS().length} 场)和网站数据库里的场次(${S.scenes.length} 场)合在一起统计,同一集同一场两边都有时只算一次(已拍过的重复场次共 ${ov} 场、${fmt(ovp)} 页,已从日程表里扣除;已拍的场次页数和角色都以每天的场次表(数据库)为准;集数和场号一样就是同一场,内容有改也不算加戏;日程表的一场在场次表拆成 A、B 场的,如 15集4场→4A、4B,也算同一场、不算加戏,只算场次表的),合计 <span class="hl">${nsc}</span> 场、<span class="hl">${fmt(total)}</span> 页。</p>
     <p>场次占比 = 该角色有戏的场次数 ÷ 总场次数;页数占比 = 该角色所在场次的页数 ÷ 总页数。一场戏有多位角色时每人各算一次,所以占比加起来会超过 100%。</p>
-    <p>⚠ 拍摄日程表只标出 5 位主要角色(祝阮/阮卿卿、陆封、夏玉尔、沈心阳、芈大丽),其他角色的数字只来自数据库,会偏低。</p>
-    <p>这一页是独立统计,不影响「戏份占比」和其他页面。</p></div>
-  <div class="sum"><div><b>${nsc}</b><span>总场次</span></div><div><b>${fmt(total)}</b><span>总页数</span></div><div><b>${PLAN.scenes.length}</b><span>日程表</span></div><div><b>${S.scenes.length}</b><span>数据库</span></div></div>
+    <p>⚠ 11 月日程表只标出 5 位主要角色(祝阮/阮卿卿、陆封、夏玉尔、沈心阳、芈大丽);12 月日程表标出了全部角色栏位,未标出的角色数字只来自数据库,会偏低。</p>
+    <p>11 月版与 12 月版重复的场次(集数和场号相同)只计 12 月版那一场的细节,11 月版那一场不再计入。</p><p>这一页是独立统计,不影响「戏份占比」和其他页面。</p></div>
+  <div class="sum"><div><b>${nsc}</b><span>总场次</span></div><div><b>${fmt(total)}</b><span>总页数</span></div><div><b>${ePS().length}</b><span>日程表</span></div><div><b>${S.scenes.length}</b><span>数据库</span></div></div>
   <p class="dedup">重复已扣除:<b>−${ov} 场、−${fmt(ovp)} 页</b>(日程表和数据库都有的场次只算一次)</p>
   <div class="bar sortbar" style="margin-top:14px"><span class="hint">排序:</span><button class="sortb ${planSort==='p'?'on':''}" data-s="p">按页数</button><button class="sortb ${planSort==='n'?'on':''}" data-s="n">按场次</button></div>
   <div class="mcards" style="margin-top:10px">`+
@@ -2237,9 +2248,10 @@ function renderPlan(){
 let SCHF={eps:[],dates:[],roles:[],q:'',diff:false,un:false,over:false},SCHSORT={key:'date',dir:1,auto:true};
 const SCOLS=[['date','日期','c1'],['ep','集','c2'],['sc','场',''],['light','气氛',''],['io','内外',''],['season','季节',''],['summary','内容概要',''],['cast','角色','nos'],['pages','页数','num'],['loc','实拍景地',''],['region','地区',''],['main','主场景',''],['sub','次场景',''],['hint','现场提示',''],['diff','与实拍差异','nos']];
 function renderSched(box){
-  const P=PLAN,eps=[...new Set([...P.scenes,...planAdded()].map(s=>+s.ep))].sort((a,b)=>a-b);
+  const P={days:PLAN.days,scenes:vPS()},VD=vDays(),eps=[...new Set([...P.scenes,...planAdded().filter(inV)].map(s=>+s.ep))].sort((a,b)=>a-b);
   box.innerHTML=`<button class="coback" type="button">← 返回大计划统计</button>
-  <h3 style="margin:14px 0 10px;font-size:16px">大计划日程<small style="margin-left:8px;color:var(--mute);font-weight:400">拍摄日程表(PDF)<span style="margin-left:8px;white-space:nowrap;font-weight:700;color:#4ade80">${P.days[0].m}/${P.days[0].d} – ${P.days[P.days.length-1].m}/${P.days[P.days.length-1].d}</span></small></h3>
+  <div class="bar sortbar topbtns" style="margin:8px 0 0"><button class="epbtn${PLVIEW==='11'?' on':''}" id="vw11" type="button">11月大计划</button><button class="epbtn${PLVIEW==='12'?' on':''}" id="vw12" type="button">12月大计划</button></div>
+  <h3 style="margin:14px 0 10px;font-size:16px">大计划日程<small style="margin-left:8px;color:var(--mute);font-weight:400">${PLVIEW==='11'?'11月':'12月'}拍摄日程表(PDF)<span style="margin-left:8px;white-space:nowrap;font-weight:700;color:#4ade80">${VD[0].m}/${VD[0].d} – ${VD[VD.length-1].m}/${VD[VD.length-1].d}</span></small></h3>
   <div class="bar schf">
     <label>集数<button type="button" id="sEpBtn" class="datebtn">全部</button></label>
     <label>拍摄日期<button type="button" id="sDayBtn" class="datebtn">全部</button></label>
@@ -2247,6 +2259,7 @@ function renderSched(box){
     <div class="full srow"><label>搜寻<input id="sQ" placeholder="场景、内容…" value="${esc(SCHF.q)}"></label><div class="ckgrp"><label class="diffck"><input type="checkbox" id="sDiff" ${SCHF.diff?'checked':''}><span>只看已拍有差异</span></label><label class="diffck"><input type="checkbox" id="sUn" ${SCHF.un?'checked':''}><span>未拍摄场次</span></label><label class="diffck"><input type="checkbox" id="sOver" ${SCHF.over?'checked':''}><span>过期未拍的场次</span></label></div></div>
   </div>
   <div id="schList" style="margin-top:12px"></div>`;
+  $('#vw11').onclick=()=>{PLVIEW='11';render()};$('#vw12').onclick=()=>{PLVIEW='12';render()};
   $('#sEpBtn').onclick=()=>openEp('plan');EPM='plan';epLabel();
   $('#sDayBtn').onclick=()=>openCal('plan');CALM='plan';calLabel();
   $('#sRoBtn').onclick=()=>openRo('plan');ROM='plan';roLabel();
@@ -2268,7 +2281,7 @@ function lnOf(s){ // 日夜内外先取大计划对应的场次;大计划没写(
   const fb=[s.ln,s.io].filter(Boolean).join(' · ');
   if(!PLAN)return fb;
   if(!_LN||_LN.n!==S.scenes.length||_LN.p!==PLAN){_LN={n:S.scenes.length,p:PLAN,m:new Map(),t:new Map()};
-    S.scenes.forEach(d=>{const ms=PLAN.scenes.filter(ps=>(String(ps.ep)===String(d.ep)&&String(ps.sc)===String(d.sc)&&!isNS(d.ep,d.sc))||sameScene(d,ps));
+    S.scenes.forEach(d=>{const ms=ePS().filter(ps=>(String(ps.ep)===String(d.ep)&&String(ps.sc)===String(d.sc)&&!isNS(d.ep,d.sc))||sameScene(d,ps));
       const u=k=>[...new Set(ms.map(p=>String(p[k]||'').trim()).filter(Boolean))];
       const a=u('light').join('/'),b=u('io').join('/');_LN.m.set(d.id,[a,b].filter(Boolean).join(' · '));_LN.t.set(d.id,[a,b])})}
   return _LN.m.get(s.id)||fb;
@@ -2287,17 +2300,17 @@ function sameScene(d,ps){
 }
 function planAdded(){ // 加戏:场次表(已拍)里有、拍摄日程表里找不到对应场的场次
   const nb=x=>{const q=/^(\d+)[A-Z]?$/.exec(String(x));return q?q[1]:null},dbk=new Set(S.scenes.map(d=>String(d.ep)+'|'+String(d.sc)));
-  const pk=new Set(PLAN.scenes.map(p=>p.ep+'|'+p.sc));
+  const pk=new Set(ePS().map(p=>p.ep+'|'+p.sc));
   const d0=PLAN.days[0],inPlan=d=>{const t=[...String(d.date||'').matchAll(/(\d+)\D+(\d+)/g)];return t.some(q=>+q[1]*100+ +q[2]>=d0.m*100+d0.d)}; // 日程表之前(10/24 以前)拍的不算加戏
-  return S.scenes.filter(d=>{if(!inPlan(d)&&!PLAN.scenes.some(p=>String(p.ep)===String(d.ep)&&nb(p.sc)!==null&&nb(p.sc)===nb(d.sc)))return false;const k=String(d.ep)+'|'+String(d.sc);if(pk.has(k)&&!isNS(d.ep,d.sc))return false;const n=nb(d.sc);
-    return !PLAN.scenes.some(p=>!dbk.has(p.ep+'|'+p.sc)&&sameScene(d,p))})
+  return S.scenes.filter(d=>{if(!inPlan(d)&&!ePS().some(p=>String(p.ep)===String(d.ep)&&nb(p.sc)!==null&&nb(p.sc)===nb(d.sc)))return false;const k=String(d.ep)+'|'+String(d.sc);if(pk.has(k)&&!isNS(d.ep,d.sc))return false;const n=nb(d.sc);
+    return !ePS().some(p=>!dbk.has(p.ep+'|'+p.sc)&&sameScene(d,p))})
    .map(d=>({ep:d.ep,sc:d.sc,pages:num(d.pages),pnote:d.pnote||'',cast:S.roles.filter(r=>d.cast[r]===1),loc:d.place||'',region:'',main:d.main||'',sub:d.sub||'',light:d.light||'',io:'',season:'',summary:d.summary||'',add:true,day:null,dbdate:String(d.date||'')}))
    .sort((a,b)=>(+a.ep-+b.ep)||(parseInt(String(a.sc))||0)-(parseInt(String(b.sc))||0)||String(a.sc).localeCompare(String(b.sc)));
 }
 /* 大计划日程与已拍场次的差异(日程页和场次表共用) */
 const NEWTXT='原大计划无,新加场次',CHGTXT='场次更动',newTxt=x=>isNS(x.ep,x.sc)?CHGTXT:NEWTXT;
-function planDiff(){
-  const P=PLAN,days=P.days,ADD=planAdded();
+function planDiff(scope){
+  const P=scope==='all'?{days:PLAN.days,scenes:ePS(),roles:PLAN.roles}:{days:PLAN.days,scenes:vPS(),roles:PLAN.roles},days=P.days,ADD=planAdded().filter(x=>scope==='all'||inV(x));
   const IDS=new Map(),shot=new Set(S.scenes.filter(s=>!isNS(s.ep,s.sc)).map(s=>String(s.ep)+'|'+String(s.sc)));
   { // 拍摄时场号拆分/改字母(15集4场→4A/4B、8集21A→21B):日程表对应的那一场也标已拍
     const nb=x=>{const q=/^(\d+)[A-Z]?$/.exec(String(x));return q?q[1]:null},dbk=new Set(shot);
@@ -2346,7 +2359,7 @@ function planDiff(){
 let DBDIFF_C=null;
 function dbDiff(){ // 场次表用:场次编号 → 与大计划的差异说明
   if(!PLAN)return new Map();
-  const {P,diffOf,ADD,IDS}=planDiff(),m=new Map(),put=(id,t)=>{if(!m.has(id))m.set(id,[]);t.forEach(x=>{if(!m.get(id).includes(x))m.get(id).push(x)})};
+  const {P,diffOf,ADD,IDS}=planDiff('all'),m=new Map(),put=(id,t)=>{if(!m.has(id))m.set(id,[]);t.forEach(x=>{if(!m.get(id).includes(x))m.get(id).push(x)})};
   P.scenes.forEach(ps=>{const o=diffOf(ps);if(o&&o.length)(IDS.get(ps.ep+'|'+ps.sc)||[]).forEach(id=>put(id,o))});
   ADD.forEach(x=>S.scenes.filter(d=>String(d.ep)===String(x.ep)&&String(d.sc)===String(x.sc)).forEach(d=>put(d.id,[newTxt(d)])));
   return m;
@@ -2610,8 +2623,8 @@ const dTok=str=>(String(str||'').match(/\d{1,2}\.\d{1,2}/g)||[]).map(t=>{const[a
 function dateHas(str,iso){const t=dTok(str);if(!t.length)return false;const[,m,d]=iso.split('-');const v=+m*100+ +d;return t.length===1?t[0]===v:(v>=Math.min(...t)&&v<=Math.max(...t))}
 let CAL={y:YEAR,m:10},CALM='scenes'; // CALM:日历用在哪一页('scenes' 场次表 / 'plan' 大计划日程);拍摄日期可以复选
 const calSel=()=>CALM==='plan'?[...SCHF.dates]:($('#fDate').value?$('#fDate').value.split(','):[]);
-function calCnt(iso){if(CALM==='plan'){const[,m,d]=iso.split('-');return PLAN.scenes.filter(s=>PLAN.days[s.day].m===+m&&PLAN.days[s.day].d===+d).length}return S.scenes.filter(s=>dateHas(s.date,iso)).length}
-function calBounds(){if(CALM==='plan'){const ms=PLAN.days.map(d=>d.m);return[Math.min(...ms),Math.max(...ms)]}const all=S.scenes.flatMap(s=>dTok(s.date));if(!all.length){const n=new Date();return[(n.getMonth()+1),(n.getMonth()+1)]}return[Math.floor(Math.min(...all)/100),Math.floor(Math.max(...all)/100)]}
+function calCnt(iso){if(CALM==='plan'){const[,m,d]=iso.split('-');return vPS().filter(s=>PLAN.days[s.day].m===+m&&PLAN.days[s.day].d===+d).length}return S.scenes.filter(s=>dateHas(s.date,iso)).length}
+function calBounds(){if(CALM==='plan'){const ms=vDays().map(d=>d.m);return[Math.min(...ms),Math.max(...ms)]}const all=S.scenes.flatMap(s=>dTok(s.date));if(!all.length){const n=new Date();return[(n.getMonth()+1),(n.getMonth()+1)]}return[Math.floor(Math.min(...all)/100),Math.floor(Math.max(...all)/100)]}
 const calText=a=>!a.length?'全部':a.length<=2?a.map(v=>`${+v.slice(5,7)}/${+v.slice(8)}`).join('、'):`已选 ${a.length} 天`;
 function calLabel(){const a=calSel(),b=CALM==='plan'?$('#sDayBtn'):$('#fDateBtn');if(b){b.textContent=calText(a);b.classList.toggle('set',!!a.length)}}
 function calApply(a){a.sort();if(CALM==='plan'){SCHF.dates=a;schList()}else{$('#fDate').value=a.join(',');render()}calLabel()}
@@ -2637,8 +2650,8 @@ $('#calClose').onclick=()=>$('#calDlg').close();
 /* ---- 集数:弹出小视窗,可以复选 ---- */
 var EPM='scenes';
 function epSel(){return EPM==='plan'?[...SCHF.eps]:($('#fEp').value?$('#fEp').value.split(',').map(Number):[])}
-function epAll(){return [...new Set((EPM==='plan'?[...PLAN.scenes,...planAdded()]:S.scenes).map(s=>+s.ep))].sort((a,b)=>a-b)}
-function epCnt(e){return (EPM==='plan'?[...PLAN.scenes,...planAdded()]:S.scenes).filter(s=>+s.ep===e).length}
+function epAll(){return [...new Set((EPM==='plan'?[...vPS(),...planAdded().filter(inV)]:S.scenes).map(s=>+s.ep))].sort((a,b)=>a-b)}
+function epCnt(e){return (EPM==='plan'?[...vPS(),...planAdded().filter(inV)]:S.scenes).filter(s=>+s.ep===e).length}
 function epLabel(){const set=(b,a)=>{if(b){b.textContent=!a.length?'全部':a.length<=3?a.map(e=>`第${e}集`).join('、'):`已选 ${a.length} 集`;b.classList.toggle('set',!!a.length)}};set($('#fEpBtn'),$('#fEp').value?$('#fEp').value.split(',').map(Number):[]);set($('#sEpBtn'),SCHF.eps)}
 function epApply(a){a.sort((x,y)=>x-y);if(EPM==='plan'){SCHF.eps=a;schList()}else{$('#fEp').value=a.join(',');render()}epLabel()}
 function drawEp(){const cur=epSel();
@@ -2650,8 +2663,8 @@ $('#fEpBtn').onclick=()=>openEp('scenes');
 /* ---- 角色:小视窗复选,选多位=只看这几位同时出场的场次 ---- */
 var ROM='scenes';
 function roSel(){return ROM==='plan'?[...SCHF.roles]:($('#fRole').value?$('#fRole').value.split('|'):[])}
-function roAll(){return ROM==='plan'?PLAN.roles:S.roles}
-function roCnt(r){return ROM==='plan'?PLAN.scenes.filter(s=>s.cast.includes(r)).length:S.scenes.filter(s=>s.cast[r]===1).length}
+function roAll(){return ROM==='plan'?PLAN.allRoles:S.roles}
+function roCnt(r){return ROM==='plan'?vPS().filter(s=>s.cast.includes(r)).length:S.scenes.filter(s=>s.cast[r]===1).length}
 function roLabel(){const set=(b,a)=>{if(b){b.textContent=!a.length?'全部':a.length<=2?a.join('+'):`已选 ${a.length} 位`;b.classList.toggle('set',!!a.length)}};set($('#fRoBtn'),$('#fRole').value?$('#fRole').value.split('|'):[]);set($('#sRoBtn'),SCHF.roles)}
 function roApply(a){if(ROM==='plan'){SCHF.roles=a;schList()}else{$('#fRole').value=a.join('|');render()}roLabel()}
 function drawRo(){const cur=roSel();
