@@ -6101,6 +6101,181 @@
     "陆封": 1,
     "陆二": 1
    }
+  },
+  {
+   "id": 327,
+   "date": "12.7",
+   "ep": 1,
+   "sc": "3闪5",
+   "light": "",
+   "place": "太平县",
+   "main": "沈府【婚",
+   "sub": "门口",
+   "summary": "【多年前】阳接阮下婚轿(第18行后半句)",
+   "pages": 0.05,
+   "pnote": "",
+   "cast": {
+    "祝阮/阮卿卿": 1,
+    "沈心阳": 1
+   }
+  },
+  {
+   "id": 328,
+   "date": "12.7",
+   "ep": 5,
+   "sc": "7",
+   "light": "秋",
+   "place": "太平县",
+   "main": "得缘酒楼",
+   "sub": "雅间",
+   "summary": "卿卿闯宴摔酒壶",
+   "pages": 1.1,
+   "pnote": "",
+   "cast": {
+    "祝阮/阮卿卿": 1,
+    "陆封": 1,
+    "程县令": 1,
+    "段师爷": 1
+   }
+  },
+  {
+   "id": 329,
+   "date": "12.7",
+   "ep": 5,
+   "sc": "7ins",
+   "light": "秋",
+   "place": "太平县",
+   "main": "街道",
+   "sub": "",
+   "summary": "封主观：送猪笼队伍过街",
+   "pages": 0.05,
+   "pnote": "",
+   "cast": {
+    "夏玉尔": 1,
+    "肖三郎": 1
+   }
+  },
+  {
+   "id": 330,
+   "date": "12.7",
+   "ep": 9,
+   "sc": "1B",
+   "light": "",
+   "place": "太平县",
+   "main": "沈府【婚",
+   "sub": "门口",
+   "summary": "【闪新多年前】喜轿落沈家",
+   "pages": 0.15,
+   "pnote": "",
+   "cast": {
+    "祝阮/阮卿卿": 1
+   }
+  },
+  {
+   "id": 331,
+   "date": "12.7",
+   "ep": 9,
+   "sc": "13",
+   "light": "秋",
+   "place": "太平县",
+   "main": "沈府附近街道",
+   "sub": "街巷拐角",
+   "summary": "卿卿救妙娘",
+   "pages": 0.45,
+   "pnote": "",
+   "cast": {
+    "祝阮/阮卿卿": 1,
+    "陆封": 1,
+    "胡妙娘": 1,
+    "盼儿": 1
+   }
+  },
+  {
+   "id": 332,
+   "date": "12.7",
+   "ep": 9,
+   "sc": "22",
+   "light": "秋",
+   "place": "太平县",
+   "main": "街道",
+   "sub": "",
+   "summary": "盼儿赌气跑开",
+   "pages": 0.35,
+   "pnote": "",
+   "cast": {
+    "胡妙娘": 1,
+    "盼儿": 1
+   }
+  },
+  {
+   "id": 333,
+   "date": "12.7",
+   "ep": 10,
+   "sc": "8",
+   "light": "秋",
+   "place": "太平县",
+   "main": "街道",
+   "sub": "主街道/隐蔽处",
+   "summary": "盼儿怒咬胡妹夭",
+   "pages": 0.5,
+   "pnote": "",
+   "cast": {
+    "芈大丽": 1,
+    "胡妹夭": 1,
+    "盼儿": 1
+   }
+  },
+  {
+   "id": 334,
+   "date": "12.7",
+   "ep": 12,
+   "sc": "3A",
+   "light": "秋",
+   "place": "太平县",
+   "main": "得缘酒楼",
+   "sub": "走廊/楼梯拐角",
+   "summary": "卿卿怒斥沈心阳弃妻【注意楼外封主观】",
+   "pages": 0.75,
+   "pnote": "",
+   "cast": {
+    "祝阮/阮卿卿": 1,
+    "沈心阳": 1,
+    "赵嬷嬷": 1
+   }
+  },
+  {
+   "id": 335,
+   "date": "12.7",
+   "ep": 12,
+   "sc": "3B",
+   "light": "秋",
+   "place": "太平县",
+   "main": "得缘酒楼",
+   "sub": "门口街道",
+   "summary": "封接卿回【注意楼上心阳主观】",
+   "pages": 0.1,
+   "pnote": "",
+   "cast": {
+    "祝阮/阮卿卿": 1,
+    "陆封": 1
+   }
+  },
+  {
+   "id": 336,
+   "date": "12.7",
+   "ep": 12,
+   "sc": "4",
+   "light": "秋",
+   "place": "太平县",
+   "main": "长街",
+   "sub": "",
+   "summary": "陆封劝卿勿信阳",
+   "pages": 0.4,
+   "pnote": "",
+   "cast": {
+    "祝阮/阮卿卿": 1,
+    "陆封": 1
+   }
   }
  ],
  "sec": "i130XMVZ2kv6lkw4Zr6h6/r4RtrbFW35dNeWopf4VgqPW5BqivrRON5XK9ZBCOqpDOOA7BTaYUlHfksEAQBpr5nR/1ffU1LdpDKB+6ulBmOoLdUTmzPzeKqSVwT1PtsprqFyi/BOExkyqvfvvN2c4Mb04dCAY0WjFGJMOcK3cUUh++H9W05gv+Q="
