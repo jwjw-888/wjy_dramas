@@ -2337,7 +2337,8 @@ function planDiff(scope){
     if(dp.every(v=>v!==null)&&pp!=null){const t=Math.round(dp.reduce((a,v)=>a+v,0)*100)/100;if(Math.abs(t-pp)>0.001)out.push('页数:日程 '+fmt(pp)+' → 实拍 '+fmt(t)+(ms.length>1?'('+dp.map(fmt).join('+')+')':''))}
     const dc=new Set();ms.forEach(d=>S.roles.forEach(r=>{if(d.cast[r]===1)dc.add(r)}));
     const tracked=P.roles;
-    const uq=(ps.unsure||[]).filter(r=>ps.cast.includes(r)); // 日程表上标「？」的角色:到时候有拍或没拍都要注记
+    const force=ms.flatMap(d=>d.planMiss||[]); // 场次表手动指定:大计划虽标「？」,但这场明确没拍这个角色 → 算一般差异
+    const uq=(ps.unsure||[]).filter(r=>ps.cast.includes(r)&&!force.includes(r)); // 日程表上标「？」的角色:到时候有拍或没拍都要注记
     const pcast=mg?[...new Set(mgp.flatMap(q=>q.cast))]:ps.cast,miss=tracked.filter(r=>pcast.includes(r)&&!dc.has(r)&&!uq.includes(r)),extra=tracked.filter(r=>dc.has(r)&&!pcast.includes(r));
     const uyes=uq.filter(r=>dc.has(r)),uno=uq.filter(r=>!dc.has(r));
     if(uyes.length)out.push('日程标「？」的 '+uyes.join('、')+':实拍有拍到');
