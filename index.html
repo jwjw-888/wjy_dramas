@@ -1928,7 +1928,7 @@ function filtered(){
   const ep=$('#fEp').value?$('#fEp').value.split(','):[],dt=$('#fDate').value,ro=$('#fRole').value?$('#fRole').value.split('|'):[],q=toSimp($('#fQ').value.trim()),ph=$('#fPhoto').checked;
   const base=sorted();
   if(ep.length&&VIEW==='card'){const k=s=>parseInt(s.sc)||0;base.sort((a,b)=>(+a.ep-+b.ep)||k(a)-k(b)||String(a.sc).localeCompare(String(b.sc),'zh',{numeric:true}))} // 手机版选了某一集:一律按场号递增,看得出剧情顺序
-  return base.filter(s=>(!npk||npk.has(s.ep+'|'+s.sc))&&(!dfk||dfk.has(s.id))&&(!ph||s.photo)&&(!ep.length||ep.includes(String(s.ep)))&&(!dt||dt.split(',').some(x=>dateHas(s.date,x)))&&(!ro.length||ro.every(r=>s.cast[r]))&&
+  return base.filter(s=>(!npk||npk.has(s.ep+'|'+s.sc))&&(!dfk||dfk.has(s.id))&&(!ph||s.photo)&&(!ep.length||ep.some(t=>matchEp(t,s)))&&(!dt||dt.split(',').some(x=>dateHas(s.date,x)))&&(!ro.length||ro.every(r=>s.cast[r]))&&
     (!q||toSimp([s.main,s.sub,s.summary,s.place,s.sc].join(' ')).includes(q)));
 }
 /* 排序:点表头的字;同一列点第一次=递增,再点=递减。默认按集数递增,每次打开都从这里开始 */
@@ -2653,15 +2653,23 @@ $('#calClear').onclick=()=>{calApply([]);drawCal()};
 $('#calClose').onclick=()=>$('#calDlg').close();
 /* ---- 集数:弹出小视窗,可以复选 ---- */
 var EPM='scenes';
-function epSel(){return EPM==='plan'?[...SCHF.eps]:($('#fEp').value?$('#fEp').value.split(',').map(Number):[])}
+// 同一场有多笔、拍摄日期不同(如 1集5 的 10/26 与 12/14)时,在集数弹窗多列一格:token 为 "集-场@m/d"
+function spl(t){const q=/^(\d+)-(.+)@(\d+\/\d+)$/.exec(String(t));return q?{ep:q[1],sc:q[2],d:q[3]}:null}
+function dOf(s){return [...String(s.date||'').matchAll(/(\d+)\D+?(\d+)/g)].map(q=>(+q[1])+'/'+(+q[2]))}
+function matchEp(t,s){const x=spl(t);return x?String(s.ep)===x.ep&&String(s.sc)===x.sc&&dOf(s).includes(x.d):String(s.ep)===String(t)}
+function epSplits(){const g=new Map();S.scenes.forEach(s=>{const k=s.ep+'|'+s.sc;if(!g.has(k))g.set(k,[]);g.get(k).push(s)});const out=[];
+  g.forEach(v=>{if(v.length<2)return;const ds=[...new Set(v.flatMap(dOf))];if(ds.length<2)return;ds.forEach(d=>out.push({ep:v[0].ep,sc:String(v[0].sc),d}))});return out}
+function tLab(t){const x=spl(t);return x?`${x.ep}集${x.sc}场 ${x.d}`:`第${t}集`}
+function epSel(){return EPM==='plan'?[...SCHF.eps]:($('#fEp').value?$('#fEp').value.split(','):[])}
 function epAll(){return [...new Set((EPM==='plan'?[...vPS(),...planAdded().filter(inV)]:S.scenes).map(s=>+s.ep))].sort((a,b)=>a-b)}
 function epCnt(e){return (EPM==='plan'?[...vPS(),...planAdded().filter(inV)]:S.scenes).filter(s=>+s.ep===e).length}
-function epLabel(){const set=(b,a)=>{if(b){b.textContent=!a.length?'全部':a.length<=3?a.map(e=>`第${e}集`).join('、'):`已选 ${a.length} 集`;b.classList.toggle('set',!!a.length)}};set($('#fEpBtn'),$('#fEp').value?$('#fEp').value.split(',').map(Number):[]);set($('#sEpBtn'),SCHF.eps)}
-function epApply(a){a.sort((x,y)=>x-y);if(EPM==='plan'){SCHF.eps=a;schList()}else{$('#fEp').value=a.join(',');render()}epLabel()}
-function drawEp(){const cur=epSel();
-  $('#epGrid').innerHTML=epAll().map(e=>`<button type="button" class="cd has ${cur.includes(e)?'on':''}" data-e="${e}">${e}<i>${epCnt(e)}</i></button>`).join('');
-  $('#epGrid').querySelectorAll('.cd').forEach(b=>b.onclick=()=>{const a=epSel(),k=+b.dataset.e;epApply(a.includes(k)?a.filter(x=>x!==k):[...a,k]);drawEp()});
-  $('#epSel').textContent=cur.length?`已选 ${cur.length} 集:${cur.slice(0,10).join('、')}${cur.length>10?'…':''}`:'还没有选集数(显示全部)'}
+function epLabel(){const set=(b,a)=>{if(b){b.textContent=!a.length?'全部':a.length<=3?a.map(tLab).join('、'):`已选 ${a.length} 集`;b.classList.toggle('set',!!a.length)}};set($('#fEpBtn'),$('#fEp').value?$('#fEp').value.split(','):[]);set($('#sEpBtn'),SCHF.eps.map(String))}
+function epApply(a){a=[...a].sort((x,y)=>String(x).localeCompare(String(y),'zh',{numeric:true}));if(EPM==='plan'){SCHF.eps=a.map(Number);schList()}else{$('#fEp').value=a.join(',');render()}epLabel()}
+function drawEp(){const cur=epSel().map(String);
+  const items=[];epAll().forEach(e=>{items.push({k:String(e),t:String(e),n:epCnt(e)});if(EPM!=='plan')epSplits().filter(x=>String(x.ep)===String(e)).forEach(x=>{const k=x.ep+'-'+x.sc+'@'+x.d;items.push({k,t:`${x.sc}场<small>${x.d}</small>`,n:S.scenes.filter(s=>matchEp(k,s)).length})})});
+  $('#epGrid').innerHTML=items.map(i=>`<button type="button" class="cd has ${cur.includes(i.k)?'on':''}" data-e="${esc(i.k)}">${i.t}<i>${i.n}</i></button>`).join('');
+  $('#epGrid').querySelectorAll('.cd').forEach(b=>b.onclick=()=>{const a=epSel().map(String),k=b.dataset.e;epApply(a.includes(k)?a.filter(x=>x!==k):[...a,k]);drawEp()});
+  $('#epSel').textContent=cur.length?`已选 ${cur.length} 集:${cur.slice(0,10).map(t=>spl(t)?tLab(t):t).join('、')}${cur.length>10?'…':''}`:'还没有选集数(显示全部)'}
 function openEp(mode){EPM=mode;drawEp();$('#epDlg').showModal()}
 $('#fEpBtn').onclick=()=>openEp('scenes');
 /* ---- 角色:小视窗复选,选多位=只看这几位同时出场的场次 ---- */
