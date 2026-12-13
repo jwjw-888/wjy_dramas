@@ -2368,7 +2368,7 @@ function dbDiff(){ // 场次表用:场次编号 → 与大计划的差异说明
   ADD.forEach(x=>S.scenes.filter(d=>String(d.ep)===String(x.ep)&&String(d.sc)===String(x.sc)).forEach(d=>put(d.id,[newTxt(d)])));
   // 同一场有补拍(空页数「补」)的:补拍那一笔只标「补拍镜头」;正式拍摄那一笔不标差异
   const bu=new Set(S.scenes.filter(d=>d.pnote==='补').map(d=>d.ep+'|'+d.sc));
-  S.scenes.forEach(d=>{if(!bu.has(d.ep+'|'+d.sc))return;if(d.pnote==='补'){const o=(m.get(d.id)||[]).filter(x=>x.startsWith('拍摄日期'));m.set(d.id,[...o,'补拍镜头'])}else m.delete(d.id)});
+  S.scenes.forEach(d=>{if(!bu.has(d.ep+'|'+d.sc))return;if(d.pnote==='补')m.set(d.id,['补拍镜头']);else m.delete(d.id)});
   return m;
 }
 /* 勾选「过期未拍」时,最下方统计五位主要角色未拍的场次和页数(日程标「？」的也算) */
