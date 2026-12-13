@@ -2344,7 +2344,9 @@ function planDiff(scope){
     if(uyes.length)out.push('日程标「？」的 '+uyes.join('、')+':实拍有拍到');
     if(uno.length)out.push('日程标「？」的 '+uno.join('、')+':实拍没有');
     if(miss.length)out.push('日程有、实拍没有:'+miss.join('、'));
-    if(extra.length)out.push('实拍多了:'+extra.join('、'));
+    const bu=ms.filter(d=>d.pnote==='补'); // 补拍的空白页场次:只标注补拍内容,不再列「实拍多了」
+    if(bu.length){bu.forEach(d=>{const t=String(d.summary||'').replace(/^补[：:]\s*/,'').trim();if(t)out.push('补拍:'+t)})}
+    else if(extra.length)out.push('实拍多了:'+extra.join('、'));
     return out;
   };
   const today=(()=>{const n=new Date();return n.getMonth()*100+n.getDate()})();
