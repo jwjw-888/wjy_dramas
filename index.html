@@ -579,7 +579,7 @@ body.mview .card>.bar .datebtn{font-size:14px;line-height:19px;padding:7px 6px}
   <form class="cform" id="cform">
     <input id="cRole" placeholder="角色" maxlength="12" aria-label="角色" required>
     <input id="cActor" placeholder="演员" maxlength="12" aria-label="演员" required>
-    <button class="primary" id="cAdd">添加</button>
+    <button class="primary">添加</button>
   </form>
   <div id="cMsg" class="hint" style="min-height:18px;margin:-4px 0 6px"></div>
   <canvas id="cc" width="1696" height="2528" aria-label="演员角色对照表"></canvas>
@@ -2802,13 +2802,12 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
 </script>
 
 <script>
-/* 演员角色对照表:原图当底,任何人可新增(存在服务器 /api/cast,所有人看到同一份),删除只限自己加的或管理员;可保存图片 */
+/* 演员角色对照表:原图当底,管理员加的名字同步给所有人,其他人加的只存在自己手机里;可保存图片 */
 (function(){
   const W=1696,H=2528,CUT=2376,PITCH=95,LAST=2333,SX=1,SY=1.06;
-  const CAST_BASE='';  /* 网站放在 GitHub Pages 时,填 Cloudflare 网站的网址(如 https://xxx.pages.dev);空=同一个网址 */
-  const API=(CAST_BASE||'')+'/api/cast',LS='xifen-cast',KS='xifen-cast-keys';
+  const LS='xifen-cast';
   const c=$('#cc'),g=c.getContext('2d'),dlg=$('#cdlg');
-  const img=new Image();let imgOK=false,fontOK=false,started=false,items=[],online=false,busy=false;
+  const img=new Image();let imgOK=false,fontOK=false,started=false,items=[];
   const rd=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(_){return d}};
   const wr=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
   const say=t=>$('#cMsg').textContent=t;
@@ -2839,62 +2838,44 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
     const from=x+rw+17,to=Math.max(ax,x+rw+30)-22,k=Math.max(0,Math.round((to-from)/34));
     for(let i=0;i<=k&&to>=from;i++){g.beginPath();g.arc(k?from+(to-from)*i/k:from,y+20,6,0,7);g.fill()}
   }
-  const keys=()=>rd(KS,{});
+  /* 共用名单 S.cast:只有管理员能加(跟场次表一样同步给所有人);每个人也能加只存在自己手机里的名字 */
+  const shared=()=>Array.isArray(S.cast)?S.cast:[];
+  const mineL=()=>rd(LS,[]);
+  function all(){return [...shared().map(x=>({...x,own:false})),...mineL().map(x=>({...x,own:true}))]}
   function list(){
-    const ul=$('#cList'),mine=keys();
-    ul.replaceChildren(...items.map(it=>{
+    const ul=$('#cList');
+    ul.replaceChildren(...all().map(it=>{
       const li=document.createElement('li'),s=document.createElement('span');
-      s.textContent=it.role+' · '+it.actor;li.append(s);
-      if(mine[it.id]||ADMIN){const b=document.createElement('button');b.type='button';b.textContent='删除';b.disabled=busy;b.onclick=()=>del(it);li.append(b)}
+      s.textContent=it.role+' · '+it.actor+(it.own?'(只有我看得到)':'');li.append(s);
+      if(it.own||ADMIN){const b=document.createElement('button');b.type='button';b.textContent='删除';b.onclick=()=>del(it);li.append(b)}
       return li;
     }));
-    ul.hidden=!items.length;
+    ul.hidden=!ul.children.length;
   }
   function refresh(){
-    list();draw();
+    items=all();list();draw();
+    $('#cMsg').textContent=ADMIN?'管理员添加的名字,所有人都会看到。':'你添加的名字只存在这台手机里,别人看不到,但可以保存成图片。';
     if(!fontOK&&imgOK)document.fonts.load('68px castposter',items.map(x=>x.role+x.actor).join('')||'角').then(draw,()=>{});
   }
-  async function pull(){
-    try{
-      const r=await fetch(API,{cache:'no-store'});
-      if(!r.ok)throw 0;
-      items=(await r.json()).items||[];online=true;say('');
-    }catch(_){items=rd(LS,[]);online=false;say('没连上服务器,新增的名字只存在这台设备里')}
+  function del(it){
+    if(it.own){wr(LS,mineL().filter(x=>x.id!==it.id))}
+    else{S.cast=shared().filter(x=>x.id!==it.id);save()}
     refresh();
-  }
-  async function add(role,actor){
-    if(online){
-      const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({role,actor})});
-      if(!r.ok)throw 0;
-      const j=await r.json();items.push(j.item);const m=keys();m[j.item.id]=j.key;wr(KS,m);
-    }else{items.push({id:'l'+Date.now(),role,actor});wr(LS,items)}
-  }
-  async function del(it){
-    if(busy)return;busy=true;list();
-    try{
-      if(online){
-        const r=await fetch(API,{method:'DELETE',headers:{'content-type':'application/json',...(ADMIN&&TOK?{authorization:'Bearer '+TOK}:{})},body:JSON.stringify({id:it.id,key:keys()[it.id]||''})});
-        if(!r.ok)throw 0;
-      }
-      items=items.filter(x=>x.id!==it.id);if(!online)wr(LS,items);say('');
-    }catch(_){say('删除没有成功,请再试一次')}
-    busy=false;refresh();
   }
   function start(){
     if(started)return;started=true;
     img.onload=()=>{imgOK=true;refresh()};img.src='cast/base.jpg';
     new FontFace('castposter','url(cast/name.woff2)').load().then(f=>{document.fonts.add(f);fontOK=true;draw()},()=>{});
   }
-  $('#castBtn').onclick=()=>{start();items=rd(LS,[]);refresh();dlg.showModal();pull()};
+  $('#castBtn').onclick=()=>{start();refresh();dlg.showModal()};
   $('#cClose').onclick=()=>dlg.close();
-  $('#cform').onsubmit=async e=>{
+  $('#cform').onsubmit=e=>{
     e.preventDefault();
     const role=$('#cRole').value.trim(),actor=$('#cActor').value.trim();
-    if(busy||!role||!actor)return;
-    busy=true;$('#cAdd').disabled=true;
-    try{await add(role,actor);$('#cform').reset();$('#cRole').focus();say(online?'':'没连上服务器,新增的名字只存在这台设备里')}
-    catch(_){say('没有保存成功,请再试一次')}
-    busy=false;$('#cAdd').disabled=false;refresh();
+    if(!role||!actor)return;
+    const it={id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),role,actor};
+    if(ADMIN){S.cast=[...shared(),it];save()}else wr(LS,[...mineL(),it]);
+    $('#cform').reset();$('#cRole').focus();refresh();
   };
   $('#cSave').onclick=()=>c.toBlob(b=>{
     const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='刀笔娘子演员表.jpg';
