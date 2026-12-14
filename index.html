@@ -441,7 +441,8 @@ body.mview .card>.bar .datebtn{font-size:14px;line-height:19px;padding:7px 6px}
 .mtable .dfx,.sc-card .dfx{margin-left:4px;color:#ef2b2b;font:900 16px/1 sans-serif;font-style:normal}.mtable td.dfc{min-width:200px}.mtable td.dfc .pl-diff{margin-top:0}
 .npbar{display:flex;flex-wrap:wrap;gap:0 18px}@media(max-width:560px){.npbar{gap:0 6px}.npbar .npleg{font-size:10px;gap:3px;margin:6px 0 8px}.npbar .npleg input{width:14px;height:14px}.npbar .npleg i{margin-right:0}}
 .npleg{display:flex;align-items:center;gap:6px;margin:6px 2px 8px;font-size:13px;color:#ff6b4a;cursor:pointer}.npleg input{accent-color:#ff6b4a;width:16px;height:16px;margin:0}.npleg i{color:#ff6b4a;font-style:normal;margin-right:4px}
-.xlink{display:inline-flex;align-items:center;white-space:nowrap;text-decoration:none;padding:7px 14px;border-radius:10px;border:1px solid #e8c47a;color:#e8c47a;background:rgba(20,14,10,.55);font-weight:600;font-size:14px}.xlink:hover{background:rgba(232,196,122,.15)}
+.xlink{display:inline-flex;align-items:center;white-space:nowrap;text-decoration:none;padding:7px 14px;border-radius:10px;border:1px solid #e8c47a;color:#e8c47a;background:rgba(20,14,10,.55);font-weight:600;font-size:14px}.xlink:hover{background:rgba(232,196,122,.15)}button.xlink{align-self:stretch;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+#cdlg{width:min(720px,96vw);max-height:92vh;padding:12px;border-radius:12px;border:1px solid #6d6880;background:#1b1a22;color:#f2eefb;overflow:auto}#cdlg::backdrop{background:rgba(0,0,0,.6)}#cdlg canvas{width:100%;height:auto;display:block;border-radius:6px}#cdlg h2{margin:0 0 8px;font-size:16px;color:#fff3d1}#cdlg .cform{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:10px}#cdlg .cform input{font-size:16px}#cdlg ul{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}#cdlg li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 6px 4px 12px;background:#121217;border:1px solid var(--line);border-radius:8px;white-space:nowrap}#cdlg li span{overflow:hidden;text-overflow:ellipsis}#cdlg .cfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}#cdlg .cfoot button,#cdlg .cform button,#cdlg li button{white-space:nowrap}
 /* 电脑版角色栏:以「夏玉尔 › 郑合惠子」一行的宽度为准,比它长的才换行 */
 .plbar th:nth-child(2),.plbar td:nth-child(2){white-space:normal!important;width:128px!important;min-width:128px!important;max-width:128px!important}
 .plbar td:nth-child(2) .rolelink{white-space:normal}
@@ -461,6 +462,7 @@ body.mview .card>.bar .datebtn{font-size:14px;line-height:19px;padding:7px 6px}
     <button class="primary adm" id="addScene" hidden>+ 新增场次</button>
     <button class="adm" id="manage" hidden>选单/角色管理</button>
     <button class="adm" id="exp" hidden>导出 JSON</button>
+    <button type="button" class="xlink" id="castBtn">🎭 演员表</button>
     <a class="xlink" href="https://jwjw-888.github.io/fbq/" target="_blank" rel="noopener">🪶 凤不栖场次表</a>
     <button id="csv">导出 CSV</button>
     <button class="adm" id="imp" hidden>导入 JSON</button>
@@ -570,6 +572,19 @@ body.mview .card>.bar .datebtn{font-size:14px;line-height:19px;padding:7px 6px}
     <div id="lerr" class="hint" style="color:var(--accent);min-height:18px;margin-top:8px"></div>
     <div class="foot" style="margin-top:6px"><button type="button" id="lCancel">取消</button><button class="primary">登录</button></div>
   </form>
+</dialog>
+
+<dialog id="cdlg">
+  <h2>《刀笔娘子》演员角色对照表</h2>
+  <form class="cform" id="cform">
+    <input id="cRole" placeholder="角色" maxlength="12" aria-label="角色" required>
+    <input id="cActor" placeholder="演员" maxlength="12" aria-label="演员" required>
+    <button class="primary" id="cAdd">添加</button>
+  </form>
+  <div id="cMsg" class="hint" style="min-height:18px;margin:-4px 0 6px"></div>
+  <canvas id="cc" width="1696" height="2528" aria-label="演员角色对照表"></canvas>
+  <ul id="cList" hidden></ul>
+  <div class="cfoot"><button type="button" id="cSave">保存图片</button><button type="button" class="primary" id="cClose">关闭</button></div>
 </dialog>
 
 <datalist id="l-date"></datalist><datalist id="l-light"></datalist><datalist id="l-place"></datalist><datalist id="l-main"></datalist><datalist id="l-sub"></datalist>
@@ -2784,6 +2799,108 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtl&&!reloaded){reloaded=true;location.reload()}}); // 网站有新版本:自动重新载入一次,不用手动关掉再开
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{}));
 }
+</script>
+
+<script>
+/* 演员角色对照表:原图当底,任何人可新增(存在服务器 /api/cast,所有人看到同一份),删除只限自己加的或管理员;可保存图片 */
+(function(){
+  const W=1696,H=2528,CUT=2376,PITCH=95,LAST=2333,SX=1,SY=1.06;
+  const CAST_BASE='';  /* 网站放在 GitHub Pages 时,填 Cloudflare 网站的网址(如 https://xxx.pages.dev);空=同一个网址 */
+  const API=(CAST_BASE||'')+'/api/cast',LS='xifen-cast',KS='xifen-cast-keys';
+  const c=$('#cc'),g=c.getContext('2d'),dlg=$('#cdlg');
+  const img=new Image();let imgOK=false,fontOK=false,started=false,items=[],online=false,busy=false;
+  const rd=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(_){return d}};
+  const wr=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
+  const say=t=>$('#cMsg').textContent=t;
+  function draw(){
+    if(!imgOK)return;
+    const n=Math.ceil(items.length/2),extra=n*PITCH;
+    c.height=H+extra;
+    g.drawImage(img,0,0,W,CUT,0,0,W,CUT);
+    if(extra){
+      g.drawImage(img,0,CUT-2,W,4,0,CUT,W,extra);
+      g.fillStyle='rgba(120,80,30,.05)';
+      for(let k=0;k<extra*40;k++)g.fillRect(130+(k*7919%1500),CUT+(k*104729%extra),3,3);
+    }
+    g.drawImage(img,0,CUT,W,H-CUT,0,CUT+extra,W,H-CUT);
+    if(n){g.fillStyle='#0e0c2e';for(let y=2262;y<LAST+extra;y+=34)g.fillRect(895,y,4,20)}
+    items.forEach((it,i)=>row(it,i%2?972:163,i%2?1630:855,LAST+PITCH*(Math.floor(i/2)+1)));
+  }
+  function row(it,x,end,y){
+    let size=68*.975;const font=()=>{g.font=fontOK?`${size}px castposter,sans-serif`:`900 ${size}px sans-serif`;g.letterSpacing='2px'};
+    font();
+    while(size>28&&(g.measureText(it.role).width+g.measureText(it.actor).width)*SX>end-x-60){size-=2;font()}
+    const rw=g.measureText(it.role).width*SX,aw=g.measureText(it.actor).width*SX;
+    const ax=Math.min(x+455,end-aw);
+    g.textBaseline='middle';
+    const text=(t,tx,col,max)=>{g.fillStyle=col;g.save();g.translate(tx,y);g.scale(SX,SY);g.fillText(t,0,0,max&&max/SX);g.restore()};
+    text(it.role,x,'#620300',end-x);
+    text(it.actor,Math.max(ax,x+rw+30),'#0e0c2e');
+    const from=x+rw+17,to=Math.max(ax,x+rw+30)-22,k=Math.max(0,Math.round((to-from)/34));
+    for(let i=0;i<=k&&to>=from;i++){g.beginPath();g.arc(k?from+(to-from)*i/k:from,y+20,6,0,7);g.fill()}
+  }
+  const keys=()=>rd(KS,{});
+  function list(){
+    const ul=$('#cList'),mine=keys();
+    ul.replaceChildren(...items.map(it=>{
+      const li=document.createElement('li'),s=document.createElement('span');
+      s.textContent=it.role+' · '+it.actor;li.append(s);
+      if(mine[it.id]||ADMIN){const b=document.createElement('button');b.type='button';b.textContent='删除';b.disabled=busy;b.onclick=()=>del(it);li.append(b)}
+      return li;
+    }));
+    ul.hidden=!items.length;
+  }
+  function refresh(){
+    list();draw();
+    if(!fontOK&&imgOK)document.fonts.load('68px castposter',items.map(x=>x.role+x.actor).join('')||'角').then(draw,()=>{});
+  }
+  async function pull(){
+    try{
+      const r=await fetch(API,{cache:'no-store'});
+      if(!r.ok)throw 0;
+      items=(await r.json()).items||[];online=true;say('');
+    }catch(_){items=rd(LS,[]);online=false;say('没连上服务器,新增的名字只存在这台设备里')}
+    refresh();
+  }
+  async function add(role,actor){
+    if(online){
+      const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({role,actor})});
+      if(!r.ok)throw 0;
+      const j=await r.json();items.push(j.item);const m=keys();m[j.item.id]=j.key;wr(KS,m);
+    }else{items.push({id:'l'+Date.now(),role,actor});wr(LS,items)}
+  }
+  async function del(it){
+    if(busy)return;busy=true;list();
+    try{
+      if(online){
+        const r=await fetch(API,{method:'DELETE',headers:{'content-type':'application/json',...(ADMIN&&TOK?{authorization:'Bearer '+TOK}:{})},body:JSON.stringify({id:it.id,key:keys()[it.id]||''})});
+        if(!r.ok)throw 0;
+      }
+      items=items.filter(x=>x.id!==it.id);if(!online)wr(LS,items);say('');
+    }catch(_){say('删除没有成功,请再试一次')}
+    busy=false;refresh();
+  }
+  function start(){
+    if(started)return;started=true;
+    img.onload=()=>{imgOK=true;refresh()};img.src='cast/base.jpg';
+    new FontFace('castposter','url(cast/name.woff2)').load().then(f=>{document.fonts.add(f);fontOK=true;draw()},()=>{});
+  }
+  $('#castBtn').onclick=()=>{start();items=rd(LS,[]);refresh();dlg.showModal();pull()};
+  $('#cClose').onclick=()=>dlg.close();
+  $('#cform').onsubmit=async e=>{
+    e.preventDefault();
+    const role=$('#cRole').value.trim(),actor=$('#cActor').value.trim();
+    if(busy||!role||!actor)return;
+    busy=true;$('#cAdd').disabled=true;
+    try{await add(role,actor);$('#cform').reset();$('#cRole').focus();say(online?'':'没连上服务器,新增的名字只存在这台设备里')}
+    catch(_){say('没有保存成功,请再试一次')}
+    busy=false;$('#cAdd').disabled=false;refresh();
+  };
+  $('#cSave').onclick=()=>c.toBlob(b=>{
+    const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='刀笔娘子演员表.jpg';
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  },'image/jpeg',0.92);
+})();
 </script>
 </body>
 </html>
