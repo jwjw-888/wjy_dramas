@@ -2805,7 +2805,9 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
 /* 演员角色对照表:原图当底,管理员加的名字同步给所有人,其他人加的只存在自己手机里;可保存图片 */
 (function(){
   const W=1696,H=2528,CUT=2376,PITCH=95,LAST=2333,SX=1,SY=1.06;
-  const LS='xifen-cast';
+  const CAST_API='';  /* 填 Cloudflare Worker 的网址(https://….workers.dev);空=只用「管理员共用 + 自己手机」 */
+  const LS='xifen-cast',KS='xifen-cast-keys';let online=[],isOn=false;
+  const keys=()=>rd(KS,{});
   const c=$('#cc'),g=c.getContext('2d'),dlg=$('#cdlg');
   const img=new Image();let imgOK=false,fontOK=false,started=false,items=[];
   const rd=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(_){return d}};
@@ -2841,24 +2843,36 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
   /* 共用名单 S.cast:只有管理员能加(跟场次表一样同步给所有人);每个人也能加只存在自己手机里的名字 */
   const shared=()=>Array.isArray(S.cast)?S.cast:[];
   const mineL=()=>rd(LS,[]);
-  function all(){return [...shared().map(x=>({...x,own:false})),...mineL().map(x=>({...x,own:true}))]}
+  function all(){return [...shared().map(x=>({...x,own:false,src:'s'})),...online.map(x=>({...x,own:false,src:'w'})),...mineL().map(x=>({...x,own:true,src:'l'}))]}
   function list(){
     const ul=$('#cList');
     ul.replaceChildren(...all().map(it=>{
       const li=document.createElement('li'),s=document.createElement('span');
       s.textContent=it.role+' · '+it.actor+(it.own?'(只有我看得到)':'');li.append(s);
-      if(it.own||ADMIN){const b=document.createElement('button');b.type='button';b.textContent='删除';b.onclick=()=>del(it);li.append(b)}
+      if(it.own||ADMIN||(it.src==='w'&&keys()[it.id])){const b=document.createElement('button');b.type='button';b.textContent='删除';b.onclick=()=>del(it);li.append(b)}
       return li;
     }));
     ul.hidden=!ul.children.length;
   }
   function refresh(){
     items=all();list();draw();
-    $('#cMsg').textContent=ADMIN?'管理员添加的名字,所有人都会看到。':'你添加的名字只存在这台手机里,别人看不到,但可以保存成图片。';
+    $('#cMsg').textContent=isOn?'大家添加的名字,所有人都看得到。':(CAST_API?'没连上共用名单,你添加的名字暂时只存在这台手机里。':(ADMIN?'管理员添加的名字,所有人都会看到。':'你添加的名字只存在这台手机里,别人看不到,但可以保存成图片。'));
     if(!fontOK&&imgOK)document.fonts.load('68px castposter',items.map(x=>x.role+x.actor).join('')||'角').then(draw,()=>{});
   }
-  function del(it){
-    if(it.own){wr(LS,mineL().filter(x=>x.id!==it.id))}
+  async function pull(){
+    if(!CAST_API)return;
+    try{const r=await fetch(CAST_API,{cache:'no-store'});if(!r.ok)throw 0;online=(await r.json()).items||[];isOn=true}
+    catch(_){online=[];isOn=false}
+    refresh();
+  }
+  async function del(it){
+    if(it.src==='w'){
+      try{
+        const r=await fetch(CAST_API,{method:'DELETE',headers:{'content-type':'application/json',...(ADMIN&&GHTOK?{authorization:'Bearer '+GHTOK}:{})},body:JSON.stringify({id:it.id,key:keys()[it.id]||''})});
+        if(!r.ok)throw 0;online=online.filter(x=>x.id!==it.id);
+      }catch(_){$('#cMsg').textContent='删除没有成功,请再试一次';return}
+    }
+    else if(it.own){wr(LS,mineL().filter(x=>x.id!==it.id))}
     else{S.cast=shared().filter(x=>x.id!==it.id);save()}
     refresh();
   }
@@ -2867,14 +2881,19 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
     img.onload=()=>{imgOK=true;refresh()};img.src='cast/base.jpg';
     new FontFace('castposter','url(cast/name.woff2)').load().then(f=>{document.fonts.add(f);fontOK=true;draw()},()=>{});
   }
-  $('#castBtn').onclick=()=>{start();refresh();dlg.showModal()};
+  $('#castBtn').onclick=()=>{start();refresh();dlg.showModal();pull()};
   $('#cClose').onclick=()=>dlg.close();
-  $('#cform').onsubmit=e=>{
+  $('#cform').onsubmit=async e=>{
     e.preventDefault();
     const role=$('#cRole').value.trim(),actor=$('#cActor').value.trim();
     if(!role||!actor)return;
     const it={id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),role,actor};
-    if(ADMIN){S.cast=[...shared(),it];save()}else wr(LS,[...mineL(),it]);
+    if(isOn){
+      try{
+        const r=await fetch(CAST_API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({role,actor})});
+        if(!r.ok)throw 0;const j=await r.json();online.push(j.item);const m=keys();m[j.item.id]=j.key;wr(KS,m);
+      }catch(_){$('#cMsg').textContent='没有保存成功,请再试一次';return}
+    }else if(ADMIN){S.cast=[...shared(),it];save()}else wr(LS,[...mineL(),it]);
     $('#cform').reset();$('#cRole').focus();refresh();
   };
   $('#cSave').onclick=()=>c.toBlob(b=>{
