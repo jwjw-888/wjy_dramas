@@ -439,7 +439,9 @@ body.mview .card>.bar .datebtn{font-size:14px;line-height:19px;padding:7px 6px}
 .nplan{margin-left:4px;color:#ff6b4a;font:normal 13px/1 sans-serif;font-style:normal;vertical-align:baseline}
 .noplan td,.sc-card.noplan .h,.sc-card.noplan .h b,.sc-card.noplan .m,.sc-card.noplan .t{color:#ff9a7a}
 /* 12.17 起 A/B 组底色(无大计划,不标记号) */
-.grpA td{background:rgba(255,79,163,.22)}.sc-card.grpA{background:rgba(255,79,163,.22);border-left:4px solid #ff4fa3}
+.grpA td{background:rgba(229,56,59,.22)}.sc-card.grpA{background:rgba(229,56,59,.22);border-left:4px solid #e5383b}
+.grpA td:first-child,.sc-card.grpA .h b{color:#e5383b;font-weight:700}.grpB td:first-child,.sc-card.grpB .h b{color:#d9b56c;font-weight:700}
+tr.row.grpA td:first-child{background:#441e23}tr.row.grpB td:first-child{background:#423a2e}
 .grpB td{background:rgba(217,181,108,.22)}.sc-card.grpB{background:rgba(217,181,108,.22);border-left:4px solid #d9b56c}
 .gblk{margin:14px 0 8px;padding:8px 12px;border-radius:8px;font-weight:600;color:#ff4fa3;background:rgba(255,79,163,.22);border-left:4px solid #ff4fa3}.gblk.gB{color:#d9b56c;background:rgba(217,181,108,.22);border-left-color:#d9b56c}
 .gblkrow td{padding:10px 12px;font-weight:600;color:#ff4fa3;background:rgba(255,79,163,.22)}.gblkrow.gB td{color:#d9b56c;background:rgba(217,181,108,.22)}
@@ -2007,7 +2009,7 @@ function renderScenes(rows){
   if(!rows.length){$('#vScenes').innerHTML=npBar()+'<div class="empty">没有符合的场次</div>';bindNp();return} // 空结果也要留着两个勾选,才能取消
   const tp=rows.reduce((a,s)=>a+(num(s.pages)||0),0);
   const pgOf=s=>num(s.pages)!==null?`${fmt(s.pages)}<small>页</small>`:esc(s.pnote||'');
-  const late=s=>/^12\.(1[7-9]|[23]\d)/.test(String(s.date||'')),grpOf=s=>s.date==='12.17a'?' grpA':s.date==='12.17b'?' grpB':'',grpLab=s=>s.date==='12.17a'?'A 组':s.date==='12.17b'?'B 组':'',dShow=d=>String(d||'');
+  const late=s=>/^12\.(1[7-9]|[23]\d)/.test(String(s.date||'')),grpOf=s=>s.date==='12.17a'?' grpA':s.date==='12.17b'?' grpB':'',grpLab=s=>s.date==='12.17a'?'A 组':s.date==='12.17b'?'B 组':'',dShow=d=>String(d||'').replace(/[a-zA-Z]+$/,m=>m.toUpperCase());
   const DD=PLAN?dbDiff():new Map(),ddL=s=>{const a=DD.get(s.id)||[];return late(s)?a.filter(x=>x!==NEWTXT&&x!==CHGTXT):a},ddHTML=s=>ddL(s).length?`<div class="pl-diff${ddL(s).length===1&&(ddL(s)[0]===NEWTXT||ddL(s)[0]===CHGTXT)?' pl-new':''}">${ddL(s).map(esc).join('<br>')}</div>`:'',ddMark=s=>ddL(s).length&&!NOP.has(s.ep+'|'+s.sc)?'<b class="dfx" title="和大计划有差异">♦️</b>':'';
   const NOP=new Set(PLAN?planAdded().map(x=>x.ep+'|'+x.sc):[]),npTag=s=>NOP.has(s.ep+'|'+s.sc)&&!late(s)?'<i class="nplan" title="大计划无">⭐</i>':'';
   const chipsBr=s=>{const a=S.roles.filter(r=>s.cast[r]).map(r=>`<span class="chip rc ${s.cast[r]===2?'z':''} ${r===PINK?'pink':''}">${esc(r)}</span>`);return`<div class="rl">${a.join('')}</div>`};
