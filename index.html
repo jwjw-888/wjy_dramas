@@ -439,9 +439,10 @@ body.mview .card>.bar .datebtn{font-size:14px;line-height:19px;padding:7px 6px}
 .nplan{margin-left:4px;color:#ff6b4a;font:normal 13px/1 sans-serif;font-style:normal;vertical-align:baseline}
 .noplan td,.sc-card.noplan .h,.sc-card.noplan .h b,.sc-card.noplan .m,.sc-card.noplan .t{color:#ff9a7a}
 /* 12.17 起 A/B 组底色(无大计划,不标记号) */
-.grpA td{background:rgba(229,56,59,.22)}.sc-card.grpA{background:rgba(229,56,59,.22);border-left:4px solid #e5383b}
-.grpA td:first-child,.sc-card.grpA .h b{color:#e5383b;font-weight:700}.grpB td:first-child,.sc-card.grpB .h b{color:#d9b56c;font-weight:700}
-#vScenes .mtable tbody tr.grpA td:nth-child(-n+2){background:#441e23}#vScenes .mtable tbody tr.grpB td:nth-child(-n+2){background:#423a2e}
+.grpA td{background:#4a1519}.sc-card.grpA{background:#4a1519;border-left:4px solid #e5383b}
+.abA{color:#e5383b;font-weight:700}.abB{color:#d9b56c;font-weight:700}
+.sc-card .h b .abl.abA{color:#e5383b}.sc-card .h b .abl.abB{color:#d9b56c}
+#vScenes .mtable tbody tr.grpA td:nth-child(-n+2){background:#4a1519}#vScenes .mtable tbody tr.grpB td:nth-child(-n+2){background:#423a2e}
 .grpB td{background:rgba(217,181,108,.22)}.sc-card.grpB{background:rgba(217,181,108,.22);border-left:4px solid #d9b56c}
 .gblk{margin:14px 0 8px;padding:8px 12px;border-radius:8px;font-weight:600;color:#ff4fa3;background:rgba(255,79,163,.22);border-left:4px solid #ff4fa3}.gblk.gB{color:#d9b56c;background:rgba(217,181,108,.22);border-left-color:#d9b56c}
 .gblkrow td{padding:10px 12px;font-weight:600;color:#ff4fa3;background:rgba(255,79,163,.22)}.gblkrow.gB td{color:#d9b56c;background:rgba(217,181,108,.22)}
@@ -2009,7 +2010,7 @@ function renderScenes(rows){
   if(!rows.length){$('#vScenes').innerHTML=npBar()+'<div class="empty">没有符合的场次</div>';bindNp();return} // 空结果也要留着两个勾选,才能取消
   const tp=rows.reduce((a,s)=>a+(num(s.pages)||0),0);
   const pgOf=s=>num(s.pages)!==null?`${fmt(s.pages)}<small>页</small>`:esc(s.pnote||'');
-  const late=s=>/^12\.(1[7-9]|[23]\d)/.test(String(s.date||'')),grpOf=s=>s.date==='12.17a'?' grpA':s.date==='12.17b'?' grpB':'',grpLab=s=>s.date==='12.17a'?'A 组':s.date==='12.17b'?'B 组':'',dShow=d=>String(d||'').replace(/[a-zA-Z]+$/,m=>m.toUpperCase());
+  const late=s=>/^12\.(1[7-9]|[23]\d)/.test(String(s.date||'')),grpOf=s=>s.date==='12.17a'?' grpA':s.date==='12.17b'?' grpB':'',grpLab=s=>s.date==='12.17a'?'A 组':s.date==='12.17b'?'B 组':'',dShow=(d,br)=>{const s=String(d||''),m=/([a-zA-Z]+)$/.exec(s),base=esc(m?s.slice(0,-m[1].length):s).replace('/',br?'/<br>':'/');return m?base+`<span class="abl ${m[1].toUpperCase()==='A'?'abA':'abB'}">${m[1].toUpperCase()}</span>`:base};
   const DD=PLAN?dbDiff():new Map(),ddL=s=>{const a=DD.get(s.id)||[];return late(s)?a.filter(x=>x!==NEWTXT&&x!==CHGTXT):a},ddHTML=s=>ddL(s).length?`<div class="pl-diff${ddL(s).length===1&&(ddL(s)[0]===NEWTXT||ddL(s)[0]===CHGTXT)?' pl-new':''}">${ddL(s).map(esc).join('<br>')}</div>`:'',ddMark=s=>ddL(s).length&&!NOP.has(s.ep+'|'+s.sc)?'<b class="dfx" title="和大计划有差异">♦️</b>':'';
   const NOP=new Set(PLAN?planAdded().map(x=>x.ep+'|'+x.sc):[]),npTag=s=>NOP.has(s.ep+'|'+s.sc)&&!late(s)?'<i class="nplan" title="大计划无">⭐</i>':'';
   const chipsBr=s=>{const a=S.roles.filter(r=>s.cast[r]).map(r=>`<span class="chip rc ${s.cast[r]===2?'z':''} ${r===PINK?'pink':''}">${esc(r)}</span>`);return`<div class="rl">${a.join('')}</div>`};
@@ -2017,9 +2018,9 @@ function renderScenes(rows){
   const cards=rows.map(s=>{
     const meta=[s.place,s.main,s.sub].filter(Boolean).map(esc).join(' · '),cast=chipsOf(s),[ln,io]=lnTags(s),
       tg=(c,t)=>t?`<span class="pl-tag ${c}">${esc(t)}</span>`:'',tags=[tg(/夜/.test(ln)?'nt':'dy',ln),tg('',io),tg('',s.light)].join('');
-    return`<div class="sc-card${NOP.has(s.ep+'|'+s.sc)&&!late(s)?' noplan':''}${grpOf(s)}" data-id="${s.id}"><div class="h">${s.photo?'<span class="cam" title="有现场照片">📷</span>':''}<b>${esc(dShow(s.date))}</b><span>第${esc(s.ep)}集 · ${esc(s.sc)}场${npTag(s)}${ddMark(s)}</span><em>${pgOf(s)}</em></div>${ddHTML(s)}${tags?`<div class="tags">${tags}</div>`:''}${meta?`<div class="m">${meta}</div>`:''}${s.summary?`<div class="t">${esc(cut(s.summary))}</div>`:''}${s.photo?`<img class="sc-photo" src="${phSrc(s.photo)}" alt="现场照片" loading="lazy">`:''}${cast?`<div class="c">${cast}</div>`:''}</div>`}).join('');
+    return`<div class="sc-card${NOP.has(s.ep+'|'+s.sc)&&!late(s)?' noplan':''}${grpOf(s)}" data-id="${s.id}"><div class="h">${s.photo?'<span class="cam" title="有现场照片">📷</span>':''}<b>${dShow(s.date)}</b><span>第${esc(s.ep)}集 · ${esc(s.sc)}场${npTag(s)}${ddMark(s)}</span><em>${pgOf(s)}</em></div>${ddHTML(s)}${tags?`<div class="tags">${tags}</div>`:''}${meta?`<div class="m">${meta}</div>`:''}${s.summary?`<div class="t">${esc(cut(s.summary))}</div>`:''}${s.photo?`<img class="sc-photo" src="${phSrc(s.photo)}" alt="现场照片" loading="lazy">`:''}${cast?`<div class="c">${cast}</div>`:''}</div>`}).join('');
   $('#vScenes').innerHTML=`${npBar()}<div class="mcards">${cards}${NPONLY?'':`<div class="tot">合计 ${rows.length} 场 · ${fmt(tp)} 页</div>`}</div><div class="mtable"><table><thead><tr>${sortHead()}</tr></thead><tbody>`+
-  rows.map(s=>`<tr class="row${NOP.has(s.ep+'|'+s.sc)&&!late(s)?' noplan':''}${grpOf(s)}" data-id="${s.id}"><td>${s.photo?'<span class="cam" title="有现场照片">📷</span>':''}${esc(dShow(s.date)).replace('/','/<br>')}</td><td>${s.ep}</td><td>${esc(s.sc)}${npTag(s)}${ddMark(s)}</td><td>${esc(s.light)}</td><td class="nw">${esc(lnOf(s))}</td><td>${esc(s.place)}</td><td class="wrap">${esc(cut(s.main))}</td><td class="wrap">${wrapN(cut(s.sub),10)}</td><td class="wrap">${wrapN(cut(s.summary),16)}</td><td class="num">${num(s.pages)!==null?fmt(s.pages):esc(s.pnote||'')}</td><td class="wrap">${chipsBr(s)}</td><td class="wrap dfc">${ddHTML(s)}</td></tr>`).join('')+
+  rows.map(s=>`<tr class="row${NOP.has(s.ep+'|'+s.sc)&&!late(s)?' noplan':''}${grpOf(s)}" data-id="${s.id}"><td>${s.photo?'<span class="cam" title="有现场照片">📷</span>':''}${dShow(s.date,true)}</td><td>${s.ep}</td><td>${esc(s.sc)}${npTag(s)}${ddMark(s)}</td><td>${esc(s.light)}</td><td class="nw">${esc(lnOf(s))}</td><td>${esc(s.place)}</td><td class="wrap">${esc(cut(s.main))}</td><td class="wrap">${wrapN(cut(s.sub),10)}</td><td class="wrap">${wrapN(cut(s.summary),16)}</td><td class="num">${num(s.pages)!==null?fmt(s.pages):esc(s.pnote||'')}</td><td class="wrap">${chipsBr(s)}</td><td class="wrap dfc">${ddHTML(s)}</td></tr>`).join('')+
   `</tbody>${NPONLY?'':`<tfoot><tr><th colspan="9">合计 ${rows.filter(counted).length} 场</th><th class="num">${fmt(tp)}</th><th></th><th></th></tr></tfoot>`}</table></div><div id="npSlot"></div><p class="hint hintTable">点任一场可查看完整资讯${ADMIN?',并可在窗口里编辑':''}。</p>${ADMIN?'<p class="hint hintCard">点任一张卡片即可编辑。</p>':''}`;
   if(NPONLY){ // 勾选「已拍但大计划没有」时,在最下面统计这些场次的页数和页数最多的前三位角色
     const rp={};rows.forEach(r=>S.roles.forEach(n=>{if(r.cast[n])rp[n]=(rp[n]||0)+(num(r.pages)||0)}));
