@@ -2014,7 +2014,7 @@ function renderScenes(rows){
   const NOP=new Set(PLAN?planAdded().map(x=>x.ep+'|'+x.sc):[]),npTag=s=>NOP.has(s.ep+'|'+s.sc)&&!late(s)?'<i class="nplan" title="大计划无">⭐</i>':'';
   const chipsBr=s=>{const a=S.roles.filter(r=>s.cast[r]).map(r=>`<span class="chip rc ${s.cast[r]===2?'z':''} ${r===PINK?'pink':''}">${esc(r)}</span>`);return`<div class="rl">${a.join('')}</div>`};
   const chipsOf=s=>S.roles.filter(r=>s.cast[r]).map(r=>`<span class="chip rc ${s.cast[r]===2?'z':''} ${r===PINK?'pink':''}">${esc(r)}</span>`).join('');
-  const hdr=(s,row)=>{const g=isA(s)?'A':isB(s)?'B':'';if(!g)return'';const grp=rows.filter(r=>r.date===s.date);if(grp[0]!==s)return'';const txt=`${g} 组 · 12.17 · ${grp.length} 场`;return row?`<tr class="gblkrow${g==='B'?' gB':''}"><td colspan="13">${txt}</td></tr>`:`<div class="gblk${g==='B'?' gB':''}">${txt}</div>`};
+  const hdr=(s,row)=>{const g=isA(s)?'A':isB(s)?'B':'';if(!g)return'';const grp=rows.filter(r=>r.date===s.date);if(grp[0]!==s)return'';const txt=`${g} 组 · 12.17 · ${grp.length} 场`;return row?`<tr class="gblkrow${g==='B'?' gB':''}"><td colspan="13">${txt}</td></tr>`:`<div class="gblk${g==='B'?' gB':''}">${g} 组</div>`};
   const cards=rows.map(s=>{
     const meta=[s.place,s.main,s.sub].filter(Boolean).map(esc).join(' · '),cast=chipsOf(s),[ln,io]=lnTags(s),
       tg=(c,t)=>t?`<span class="pl-tag ${c}">${esc(t)}</span>`:'',tags=[tg(/夜/.test(ln)?'nt':'dy',ln),tg('',io),tg('',s.light)].join('');
