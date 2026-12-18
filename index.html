@@ -1958,6 +1958,9 @@ function sorted(){
     date:dk, ep:s=>s.ep||null, sc:s=>k(s)||null, light:txt('light'), dn:s=>lnOf(s)||null, place:txt('place'), main:txt('main'), sub:txt('sub'), summary:txt('summary'),
     pages:s=>num(s.pages), cast:s=>S.roles.filter(r=>s.cast[r]).length||null
   }[SORT.key];
+  // 手机版预设:每一天内先 A 组、再 B 组,然后才是场次(按日期递增)
+  if(VIEW==='card'&&SORT.key==='ep'){const gr=s=>/a$/i.test(String(s.date||''))?0:/b$/i.test(String(s.date||''))?1:2;
+    return [...S.scenes].sort((a,b)=>{const x=dk(a),y=dk(b);if(x===null&&y!==null)return 1;if(y===null&&x!==null)return -1;return (x||0)-(y||0)||gr(a)-gr(b)||byEp(a,b)})}
   const cmp=(x,y)=>typeof x==='string'||typeof y==='string'?String(x).localeCompare(String(y),'zh',{numeric:true}):x-y;
   return [...S.scenes].sort((a,b)=>{
     const x=val(a),y=val(b);
