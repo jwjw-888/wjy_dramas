@@ -2403,7 +2403,7 @@ function overStat(rows){
   return`<div class="overstat"><h4>五位角色过期未拍</h4>${L.map(o=>`<div class="ov"><b class="${o.r===PINK?'pk':''}">${esc(o.r)}</b><span>${o.n} 场</span><span>${fmt(o.p)} 页</span>${o.q?`<small>(含「？」${o.q} 场)</small>`:''}</div>`).join('')}</div>`;
 }
 const brk=(t,n)=>{const DL='/()（）、，,·・-—－ 】';const lw=(c,n)=>{const L=[];let i=0;while(c.length-i>n){let e=i+n,k=-1;for(let p=e;p>i+1;p--){if(DL.includes(c[p-1])||c[p]==='【'){k=p;break}}if(k<0)k=e;if(c.length-k<2)k=c.length-2;L.push(c.slice(i,k).join(''));i=k}L.push(c.slice(i).join(''));return L};
-  const out=[];String(cut(t??'')).split(/(【(?!飞页)[^】]*】)/).forEach(x=>{if(!x)return;if(/^【(?!飞页)[^】]*】$/.test(x)){out.push(x);return}const b=x.trim();if(b)out.push(...lw(Array.from(b),n))});
+  const out=[];let pend='';String(cut(t??'')).split(/(【(?!飞页)[^】]*】)/).forEach(x=>{if(!x)return;if(/^【(?!飞页)[^】]*】$/.test(x)){if(pend)out.push(pend);pend=x;return}const b=x.trim();if(!b)return;const ps=lw(Array.from(b),n);if(pend){if(Array.from(pend+ps[0]).length<=n)ps[0]=pend+ps[0];else out.push(pend);pend=''}out.push(...ps)});if(pend)out.push(pend);
   return out.map(esc).join('<br>')};
 const wrapN=(t,n)=>brk(t,n);
 function hBarSync(){const v=document.getElementById('vScenes');if(!v)return;let bar=document.getElementById('hBar');const need=innerWidth>700&&v.scrollWidth>v.clientWidth+2;if(!need){if(bar)bar.remove();return}
