@@ -2316,7 +2316,6 @@ function lnOf(s){ // 日夜内外先取大计划对应的场次;大计划没写(
 function lnTags(s){lnOf(s);const t=(_LN&&_LN.t.get(s.id))||['',''];return(t[0]||t[1])?t:[s.ln||'',s.io||'']}
 const MERGED=[['14','23','23B']]; // 用户指定:日程表 14集23A、23B 实拍合并成 23场(23A 走下面的 A 规则)
 function sameScene(d,ps){
-  if(PLAN_NOTE.some(m=>m[0]===String(d.ep)&&m[1]===String(d.sc)))return false;
   if(String(d.ep)!==String(ps.ep))return false;
   if(isNS(d.ep,d.sc))return false;
   if(String(d.sc)===String(ps.sc))return true;
@@ -2351,6 +2350,8 @@ function planDiff(scope){
     if(!ms.length){ms=S.scenes.filter(d=>sameScene(d,ps));split=true}
     if(!ms.length)return null;
     IDS.set(pk,ms.map(d=>d.id));
+    const pn=ms.map(d=>PLAN_NOTE.find(m=>m[0]===String(d.ep)&&m[1]===String(d.sc))).find(Boolean);
+    if(pn)return[pn[2]]; // 只备注原有场次,不列场号/日期/页数差异
     const out=[],mg=split&&ms.length===1?MERGED.find(m=>m[0]===String(ps.ep)&&m[1]===String(ms[0].sc)&&(ps.sc===m[2]||ps.sc===m[1]+'A')):null,
       mgp=mg?P.scenes.filter(q=>q.ep===ps.ep&&(q.sc===mg[2]||q.sc===mg[1]+'A')):null;
     if(mg)out.push('日程 '+mgp.map(q=>q.sc).sort().join('、')+' 实拍合并成 '+mg[1]+'场');
