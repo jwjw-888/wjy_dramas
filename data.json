@@ -8084,6 +8084,118 @@
         "张八弟": 1,
         "霍母": 1
       }
+    },
+    {
+      "id": 436,
+      "date": "12.20b",
+      "ep": 13,
+      "sc": "1D",
+      "light": "",
+      "place": "太平县",
+      "main": "梨园",
+      "sub": "化妆间",
+      "summary": "【前尘1】小温言轻上妆",
+      "pages": 0.05,
+      "pnote": "",
+      "cast": {
+        "温言轻/小温言轻": 1,
+        "柳萍萍/小柳萍萍": 1
+      },
+      "photo": ""
+    },
+    {
+      "id": 437,
+      "date": "12.20b",
+      "ep": 13,
+      "sc": "2A",
+      "light": "",
+      "place": "太平县",
+      "main": "梨园",
+      "sub": "戏台上下",
+      "summary": "【前尘2】温柳成年",
+      "pages": 0.2,
+      "pnote": "",
+      "cast": {
+        "温言轻/小温言轻": 1,
+        "柳萍萍/小柳萍萍": 1
+      },
+      "photo": ""
+    },
+    {
+      "id": 438,
+      "date": "12.20b",
+      "ep": 13,
+      "sc": "2B",
+      "light": "",
+      "place": "太平县",
+      "main": "梨园",
+      "sub": "后台",
+      "summary": "【前尘2】老鸨相中温柳",
+      "pages": 0.3,
+      "pnote": "",
+      "cast": {
+        "温言轻/小温言轻": 1,
+        "柳萍萍/小柳萍萍": 1,
+        "老鸨": 1,
+        "班主": 1
+      },
+      "photo": ""
+    },
+    {
+      "id": 439,
+      "date": "12.20a",
+      "ep": 14,
+      "sc": "3",
+      "light": "秋",
+      "place": "太平县",
+      "main": "阮氏讼铺",
+      "sub": "内室",
+      "summary": "卿卿宽慰萍萍",
+      "pages": 0.4,
+      "pnote": "",
+      "cast": {
+        "祝阮/阮卿卿": 1,
+        "柳萍萍/小柳萍萍": 1
+      },
+      "photo": ""
+    },
+    {
+      "id": 440,
+      "date": "12.20a",
+      "ep": 14,
+      "sc": "19",
+      "light": "秋",
+      "place": "太平县",
+      "main": "阮氏讼铺",
+      "sub": "院子",
+      "summary": "卿将念卿带回讼铺",
+      "pages": 0.75,
+      "pnote": "",
+      "cast": {
+        "祝阮/阮卿卿": 1,
+        "夏玉尔": 1,
+        "芈大丽": 1,
+        "沈念卿": 1
+      },
+      "photo": ""
+    },
+    {
+      "id": 441,
+      "date": "12.20a",
+      "ep": 19,
+      "sc": "12",
+      "light": "秋",
+      "place": "苏州府吴县",
+      "main": "汪家老宅【破败",
+      "sub": "门外",
+      "summary": "得知汪家情况",
+      "pages": 0.8,
+      "pnote": "",
+      "cast": {
+        "祝阮/阮卿卿": 1,
+        "夏玉尔": 1
+      },
+      "photo": ""
     }
   ],
   "sec": "i130XMVZ2kv6lkw4Zr6h6/r4RtrbFW35dNeWopf4VgqPW5BqivrRON5XK9ZBCOqpDOOA7BTaYUlHfksEAQBpr5nR/1ffU1LdpDKB+6ulBmOoLdUTmzPzeKqSVwT1PtsprqFyi/BOExkyqvfvvN2c4Mb04dCAY0WjFGJMOcK3cUUh++H9W05gv+Q="
