@@ -1945,8 +1945,16 @@ function filtered(){
   const ep=$('#fEp').value?$('#fEp').value.split(','):[],dt=$('#fDate').value,ro=$('#fRole').value?$('#fRole').value.split('|'):[],q=toSimp($('#fQ').value.trim()),ph=$('#fPhoto').checked;
   const base=sorted();
   if(ep.length&&VIEW==='card'){const k=s=>parseInt(s.sc)||0;base.sort((a,b)=>(+a.ep-+b.ep)||k(a)-k(b)||String(a.sc).localeCompare(String(b.sc),'zh',{numeric:true}))} // 手机版选了某一集:一律按场号递增,看得出剧情顺序
-  return base.filter(s=>(!npk||npk.has(s.ep+'|'+s.sc))&&(!dfk||dfk.has(s.id))&&(!ph||s.photo)&&(!ep.length||ep.some(t=>matchEp(t,s)))&&(!dt||dt.split(',').some(x=>dateHas(s.date,x)))&&(!ro.length||ro.every(r=>s.cast[r]))&&
+  const rows=base.filter(s=>(!npk||npk.has(s.ep+'|'+s.sc))&&(!dfk||dfk.has(s.id))&&(!ph||s.photo)&&(!ep.length||ep.some(t=>matchEp(t,s)))&&(!dt||dt.split(',').some(x=>dateHas(s.date,x)))&&(!ro.length||ro.every(r=>s.cast[r]))&&
     (!q||toSimp([s.main,s.sub,s.summary,s.place,s.sc].join(' ')).includes(q)));
+  // 手机版选了日期:同一天内先 A 组、再 B 组(组别以该日期那一段的尾码判定;
+  // 12.19/12.23b 这种只在后面标组别的,前面日期同组;无组别标记者排在 B 组之后,同组内维持原顺序)
+  if(dt&&VIEW==='card'){const sel=dt.split(',');
+    const grp=(s,iso)=>{const[,m,d]=iso.split('-'),segs=String(s.date||'').split('/'),fin=(segs[segs.length-1].match(/([ab])$/i)||[])[1];
+      for(const g of segs){const mm=g.trim().match(/^(\d{1,2})\.(\d{1,2})([ab])?$/i);if(mm&&+mm[1]===+m&&+mm[2]===+d){const suf=(mm[3]||fin||'').toLowerCase();return suf==='a'?0:suf==='b'?1:2}}return 2};
+    const key=s=>{for(let i=0;i<sel.length;i++)if(dateHas(s.date,sel[i]))return[i,grp(s,sel[i])];return[sel.length,2]};
+    return rows.map((s,i)=>[key(s),i,s]).sort((a,b)=>a[0][0]-b[0][0]||a[0][1]-b[0][1]||a[1]-b[1]).map(x=>x[2])}
+  return rows;
 }
 /* 排序:点表头的字;同一列点第一次=递增,再点=递减。默认按集数递增,每次打开都从这里开始 */
 let SORT={key:'ep',dir:1};
