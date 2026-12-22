@@ -2663,7 +2663,7 @@ applyView();
 
 /* ---- 拍摄日期:日历选择(取代很长的下拉选单) ---- */
 const dTok=str=>(String(str||'').match(/\d{1,2}\.\d{1,2}/g)||[]).map(t=>{const[a,b]=t.split('.');return+a*100+ +b});
-function dateHas(str,iso){const t=dTok(str);if(!t.length)return false;const[,m,d]=iso.split('-');const v=+m*100+ +d;return t.length===1?t[0]===v:(v>=Math.min(...t)&&v<=Math.max(...t))}
+function dateHas(str,iso){const[,m,d]=iso.split('-');return dTok(str).includes(+m*100+ +d)} // 只比对实际出现的日期:一場拍兩天,兩天都選得到,中間日期選不到
 let CAL={y:YEAR,m:10},CALM='scenes'; // CALM:日历用在哪一页('scenes' 场次表 / 'plan' 大计划日程);拍摄日期可以复选
 const calSel=()=>CALM==='plan'?[...SCHF.dates]:($('#fDate').value?$('#fDate').value.split(','):[]);
 function calCnt(iso){if(CALM==='plan'){const[,m,d]=iso.split('-');return vPS().filter(s=>PLAN.days[s.day].m===+m&&PLAN.days[s.day].d===+d).length}return S.scenes.filter(s=>dateHas(s.date,iso)).length}
