@@ -2313,7 +2313,7 @@ function simpList(){
   const SHOT=new Map();S.scenes.forEach(s=>{const t=dTok(s.date);if(!t.length)return;const k=s.ep+'|'+s.sc,a=SHOT.get(k)||{d:new Set(),c:new Set()};t.forEach(v=>a.d.add(v));Object.keys(s.cast||{}).forEach(r=>a.c.add(r));SHOT.set(k,a)});
   const shotOf=x=>{const a=SHOT.get(x.ep+'|'+x.sc);return a?[...a.d].sort((p,q)=>p-q).map(v=>`${Math.floor(v/100)}/${v%100}`).join('、')+'已拍':''};
   const CMPR=[[PINK,'阮卿卿'],['陆封','陆封']]; // 简略大计划里有列角色的两位:计划与实拍(场次表)对照
-  const cmpOf=x=>{const a=SHOT.get(x.ep+'|'+x.sc);if(!a)return'';return CMPR.filter(([r])=>x.roles.includes(r)||a.c.has(r)).map(([r,n])=>{const inP=x.roles.includes(r),inS=a.c.has(r);return inP&&inS?`${n} 实拍⭕`:inP?`${n} 实拍❌`:`${n} 计划❌`}).join('、')};
+  const cmpOf=x=>{const a=SHOT.get(x.ep+'|'+x.sc);if(!a)return'';return CMPR.filter(([r])=>x.roles.includes(r)||a.c.has(r)).map(([r,n])=>{const inP=x.roles.includes(r),inS=a.c.has(r);return inP&&inS?'':inP?`${n} 实拍❌`:`${n} 计划❌`}).filter(Boolean).join('、')};
   const scenes=rows.filter(x=>x.date);
   const tot=scenes.reduce((a,x)=>a+(typeof x.pages==='number'?x.pages:0),0);
   const pg=p=>typeof p==='number'?fmt(p):esc(p);
