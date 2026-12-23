@@ -223,7 +223,7 @@ b.rolelink::after{content:" ›";color:var(--accent);font-weight:400}
 .epbar{display:flex;height:26px;border-radius:5px;overflow:hidden;background:#101014}
 .epbar div{display:flex;align-items:center;justify-content:center;font:600 11px sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);overflow:hidden;white-space:nowrap;border-right:1px solid #17171c;min-width:0}
 .pieback,.coback{font-size:14px;font-weight:600;padding:6px 16px;border-radius:999px;color:var(--accent);border:1px solid var(--accent);background:rgba(217,181,108,.12);margin-top:4px}
-.sp-h td{font-weight:700;color:var(--accent);background:rgba(217,181,108,.12)}.sp-h{font-weight:700;color:var(--accent);background:rgba(217,181,108,.12);padding:6px 8px;margin-top:8px;border-radius:6px}.pl-card.grpA{background:#221616;border-left:4px solid #e5383b}.pl-card.grpB{background:#1a211a;border-left:4px solid #5db950}.sp-sep td{text-align:center;color:var(--mute);font-size:12px}.sp-chip{display:inline-block;margin:1px 4px 1px 0;padding:1px 8px;border-radius:999px;border:1px solid var(--accent);font-size:12px;white-space:nowrap}
+.sp-h td{font-weight:700;color:var(--accent);background:rgba(217,181,108,.12)}.sp-h{font-weight:700;color:var(--accent);background:rgba(217,181,108,.12);padding:6px 8px;margin-top:8px;border-radius:6px}.pl-card.grpA{background:#221616;border-left:4px solid #e5383b}.pl-card.grpB{background:#1a211a;border-left:4px solid #5db950}.sp-sep td{text-align:center;color:var(--mute);font-size:12px}.sp-shot{color:#ffd700;font-weight:700;font-size:12px;white-space:nowrap}.sp-chip{display:inline-block;margin:1px 4px 1px 0;padding:1px 8px;border-radius:999px;border:1px solid var(--accent);font-size:12px;white-space:nowrap}
 .pieback:hover,.coback:hover{background:rgba(217,181,108,.24);color:#fbefc6;border-color:#fbefc6}
 .pie svg{display:block;width:100%;max-width:520px;height:auto;margin:6px auto}
 .pie .pl{fill:#fff;font:700 15px sans-serif;paint-order:stroke;stroke:rgba(0,0,0,.55);stroke-width:3px;stroke-linejoin:round}
@@ -2279,7 +2279,7 @@ function renderPlan(){
 }
 
 
-/* ---- 简略大计划(顶部标签):只供阅读(plan_simple.json,来自拍摄计划「手机精简版」)。不计入场次/页数/占比/差异,也不与已拍场次连接;筛选(集数、日期、角色、搜寻)与电脑/手机版排版和大计划日程相同 ---- */
+/* ---- 简略大计划(顶部标签):只供阅读(plan_simple.json,来自拍摄计划「手机精简版」)。不计入场次/页数/占比/差异;已拍场次金黄色标示实拍日期;筛选(集数、日期、角色、搜寻)与电脑/手机版排版和大计划日程相同 ---- */
 let SIMPDATA=null,SIMPF={ep:'',dates:[],role:'',q:''};
 const SPMD=d=>{const [,m,dd]=d.split('-');return `${+m}/${+dd}`};
 async function renderSimple(box){
@@ -2289,7 +2289,7 @@ async function renderSimple(box){
   const sc=SIMPDATA.items.filter(x=>x.date);
   const eps=[...new Set(sc.map(x=>+x.ep))].sort((a,b)=>a-b);
   const roles=[...new Set(sc.flatMap(x=>x.roles))];
-  box.innerHTML=`<div class="note"><b>简略大计划</b><p>仅供阅读：来自「拍摄计划_1210-0111_定版-v5_1」的手机精简版。不计入任何场次、页数、占比与差异，也不与已拍场次连接。</p></div>
+  box.innerHTML=`<div class="note"><b>简略大计划</b><p>仅供阅读：来自「拍摄计划_1210-0111_定版-v5_1」的手机精简版。不计入任何场次、页数、占比与差异。已拍的场次以金黄色标示「已拍」及实拍日期，仅作标示。</p></div>
   <div class="bar schf" style="margin-top:10px">
     <label>集数<select id="spEp"><option value="">全部</option>${eps.map(e=>`<option value="${e}"${SIMPF.ep==e?' selected':''}>${e}集</option>`).join('')}</select></label>
     <label>拍摄日期<button type="button" id="spDay" class="datebtn${SIMPF.dates.length?' set':''}">${calText(SIMPF.dates)}</button></label>
@@ -2310,14 +2310,16 @@ function simpList(){
     if(x.h||x.sep)return!filt;
     return(!f.ep||String(x.ep)===f.ep)&&(!f.dates.length||f.dates.includes(x.date))&&(!f.role||x.roles.includes(f.role))&&(!q||(x.place+x.summary+x.ep+'集'+x.sc).toLowerCase().includes(q));
   });
+  const SHOT=new Map();S.scenes.forEach(s=>{const t=dTok(s.date);if(!t.length)return;const k=s.ep+'|'+s.sc,a=SHOT.get(k)||new Set();t.forEach(v=>a.add(v));SHOT.set(k,a)});
+  const shotOf=x=>{const a=SHOT.get(x.ep+'|'+x.sc);return a?[...a].sort((p,q)=>p-q).map(v=>`${Math.floor(v/100)}/${v%100}`).join('、')+'已拍':''};
   const scenes=rows.filter(x=>x.date);
   const tot=scenes.reduce((a,x)=>a+(typeof x.pages==='number'?x.pages:0),0);
   const pg=p=>typeof p==='number'?fmt(p):esc(p);
   const chipsOf=x=>x.roles.map(r=>`<span class="chip rc ${r===PINK?'pink':''}">${esc(r)}</span>`).join('');
   const cards=rows.map(x=>x.h?`<div class="sp-h">${esc(x.h)}</div>`:x.sep?`<div class="sp-sep">— ${esc(x.sep)} —</div>`:
-    `<div class="pl-card${x.grp?' grp'+x.grp:''}"><div class="h"><b>${SPMD(x.date)}</b>${x.grp?`<i class="abl ab${x.grp}">${x.grp}</i>`:''}<span>第${esc(x.ep)}集 · ${esc(x.sc)}场</span><em>${pg(x.pages)}<small>页</small></em></div>${x.place?`<div class="m">${esc(x.place)}</div>`:''}${x.summary?`<div class="t">${esc(x.summary)}</div>`:''}${x.roles.length?`<div class="c">${chipsOf(x)}</div>`:''}</div>`).join('');
+    `<div class="pl-card${x.grp?' grp'+x.grp:''}"><div class="h"><b>${SPMD(x.date)}</b>${x.grp?`<i class="abl ab${x.grp}">${x.grp}</i>`:''}<span>第${esc(x.ep)}集 · ${esc(x.sc)}场</span>${shotOf(x)?`<span class="sp-shot">${shotOf(x)}</span>`:''}<em>${pg(x.pages)}<small>页</small></em></div>${x.place?`<div class="m">${esc(x.place)}</div>`:''}${x.summary?`<div class="t">${esc(x.summary)}</div>`:''}${x.roles.length?`<div class="c">${chipsOf(x)}</div>`:''}</div>`).join('');
   const trs=rows.map(x=>x.h?`<tr class="sp-h"><td colspan="6">${esc(x.h)}</td></tr>`:x.sep?`<tr class="sp-sep"><td colspan="6">— ${esc(x.sep)} —</td></tr>`:
-    `<tr class="${x.grp?'grp'+x.grp:''}"><td class="c1">${SPMD(x.date)}${x.grp?`<span class="abl ab${x.grp}">${x.grp}</span>`:''}</td><td class="c2">${esc(x.ep)}</td><td>${esc(x.sc)}</td><td class="wrap">${esc(x.place)}</td><td class="wrap sm">${esc(x.summary)}</td><td class="num">${pg(x.pages)}</td><td class="wrap"><div class="rl">${x.roles.map(r=>`<span class="chip rc ${r===PINK?'pink':''}">${esc(r)}</span>`).join('')}</div></td></tr>`).join('');
+    `<tr class="${x.grp?'grp'+x.grp:''}"><td class="c1">${SPMD(x.date)}${x.grp?`<span class="abl ab${x.grp}">${x.grp}</span>`:''}</td><td class="c2">${esc(x.ep)}</td><td>${esc(x.sc)}${shotOf(x)?` <span class="sp-shot">${shotOf(x)}</span>`:''}</td><td class="wrap">${esc(x.place)}</td><td class="wrap sm">${esc(x.summary)}</td><td class="num">${pg(x.pages)}</td><td class="wrap"><div class="rl">${x.roles.map(r=>`<span class="chip rc ${r===PINK?'pink':''}">${esc(r)}</span>`).join('')}</div></td></tr>`).join('');
   $('#simList').innerHTML=`<div class="mcards">${cards}<div class="tot">共 ${scenes.length} 场 · ${fmt(tot)} 页</div></div>
   <div class="scroll mtable"><table><thead><tr><th class="c1">日期</th><th class="c2">集</th><th>场</th><th>景点</th><th>内容</th><th class="num">页数</th><th>角色</th></tr></thead><tbody>${trs}</tbody></table><div class="tot" style="padding:8px 4px">共 ${scenes.length} 场 · ${fmt(tot)} 页</div></div>`;
 }
