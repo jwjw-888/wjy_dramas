@@ -2715,25 +2715,26 @@ function dateHas(str,iso){const[,m,d]=iso.split('-');return dTok(str).includes(+
 let CAL={y:YEAR,m:10},CALM='scenes'; // CALM:日历用在哪一页('scenes' 场次表 / 'plan' 大计划日程);拍摄日期可以复选
 const calSel=()=>CALM==='plan'?[...SCHF.dates]:CALM==='simple'?[...SIMPF.dates]:($('#fDate').value?$('#fDate').value.split(','):[]);
 function calCnt(iso){if(CALM==='simple')return SIMPDATA.items.filter(x=>x.date===iso).length;if(CALM==='plan'){const[,m,d]=iso.split('-');return vPS().filter(s=>PLAN.days[s.day].m===+m&&PLAN.days[s.day].d===+d).length}return S.scenes.filter(s=>dateHas(s.date,iso)).length}
-function calBounds(){if(CALM==='simple'){const ms=SIMPDATA.items.filter(x=>x.date).map(x=>+x.date.slice(5,7));return[Math.min(...ms),Math.max(...ms)]}if(CALM==='plan'){const ms=vDays().map(d=>d.m);return[Math.min(...ms),Math.max(...ms)]}const all=S.scenes.flatMap(s=>dTok(s.date));if(!all.length){const n=new Date();return[(n.getMonth()+1),(n.getMonth()+1)]}return[Math.floor(Math.min(...all)/100),Math.floor(Math.max(...all)/100)]}
+function calBounds(){if(CALM==='simple'){const ms=SIMPDATA.items.filter(x=>x.date).map(x=>{const m=+x.date.slice(5,7);return m<6?m+12:m});return[Math.min(...ms),Math.max(...ms)]}if(CALM==='plan'){const ms=vDays().map(d=>d.m);return[Math.min(...ms),Math.max(...ms)]}const all=S.scenes.flatMap(s=>dTok(s.date));if(!all.length){const n=new Date();return[(n.getMonth()+1),(n.getMonth()+1)]}return[Math.floor(Math.min(...all)/100),Math.floor(Math.max(...all)/100)]}
 const calText=a=>!a.length?'全部':a.length<=2?a.map(v=>`${+v.slice(5,7)}/${+v.slice(8)}`).join('、'):`已选 ${a.length} 天`;
 function calLabel(){const a=calSel(),b=CALM==='plan'?$('#sDayBtn'):CALM==='simple'?$('#spDay'):$('#fDateBtn');if(b){b.textContent=calText(a);b.classList.toggle('set',!!a.length)}}
 function calApply(a){a.sort();if(CALM==='plan'){SCHF.dates=a;schList()}else if(CALM==='simple'){SIMPF.dates=a;simpList()}else{$('#fDate').value=a.join(',');render()}calLabel()}
 function drawCal(){
-  const[mn,mx]=calBounds();const Y=CALM==='simple'&&CAL.m<6?YEAR+1:YEAR;if(CAL.m<mn)CAL.m=mn;if(CAL.m>mx)CAL.m=mx;
-  const first=new Date(Y,CAL.m-1,1).getDay(),n=new Date(Y,CAL.m,0).getDate(),cur=calSel();
-  $('#calTitle').textContent=`${Y}年 ${CAL.m}月`;
+  const[mn,mx]=calBounds();if(CAL.m<mn)CAL.m=mn;if(CAL.m>mx)CAL.m=mx;
+  const sim=CALM==='simple',mo=sim&&CAL.m>12?CAL.m-12:CAL.m,Y=sim&&CAL.m>12?YEAR+1:YEAR; // 简略大计划的月份按时间顺序:13 = 2027 年 1 月
+  const first=new Date(Y,mo-1,1).getDay(),n=new Date(Y,mo,0).getDate(),cur=calSel();
+  $('#calTitle').textContent=`${Y}年 ${mo}月`;
   $('#calPrev').disabled=CAL.m<=mn;$('#calNext').disabled=CAL.m>=mx;
   let h='';for(let i=0;i<first;i++)h+='<span></span>';
   for(let d=1;d<=n;d++){
-    const iso=`${Y}-${pad(CAL.m)}-${pad(d)}`,c=calCnt(iso);
+    const iso=`${Y}-${pad(mo)}-${pad(d)}`,c=calCnt(iso);
     h+=`<button type="button" class="cd ${c?'has':''} ${cur.includes(iso)?'on':''}" data-d="${iso}" ${c?'':'disabled'}>${d}${c?`<i>${c}</i>`:''}</button>`;
   }
   $('#calGrid').innerHTML=h;
   $('#calGrid').querySelectorAll('.cd.has').forEach(b=>b.onclick=()=>{const a=calSel(),k=b.dataset.d;calApply(a.includes(k)?a.filter(x=>x!==k):[...a,k]);drawCal()}); // 点一下选取,再点一下取消,可以选很多天
   $('#calSel').textContent=cur.length?`已选 ${cur.length} 天:${cur.slice(0,6).map(v=>`${+v.slice(5,7)}/${+v.slice(8)}`).join('、')}${cur.length>6?'…':''}`:'还没有选日期(显示全部)';
 }
-function openCal(mode){CALM=mode;const a=calSel();if(a.length)CAL.m=+a[0].slice(5,7);else{const[mn,mx]=calBounds();CAL.m=mode==='plan'?Math.min(mx,Math.max(mn,new Date().getMonth()+1)):mx}drawCal();$('#calDlg').showModal()}
+function openCal(mode){CALM=mode;const a=calSel();if(a.length){const sm=+a[0].slice(5,7);CAL.m=mode==='simple'&&sm<6?sm+12:sm}else{const[mn,mx]=calBounds();CAL.m=mode==='plan'?Math.min(mx,Math.max(mn,new Date().getMonth()+1)):mx}drawCal();$('#calDlg').showModal()}
 $('#fDateBtn').onclick=()=>openCal('scenes');
 $('#calPrev').onclick=()=>{CAL.m--;drawCal()};$('#calNext').onclick=()=>{CAL.m++;drawCal()};
 $('#calClear').onclick=()=>{calApply([]);drawCal()};
