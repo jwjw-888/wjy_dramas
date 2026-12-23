@@ -2357,14 +2357,15 @@ const _nz=t=>toSimp(String(t||'').replace(/【[^】]*】?/g,'').replace(/[\s\p{P
 const _sim=(a,b)=>{a=_nz(a);b=_nz(b);if(!a||!b)return 1;if(a.includes(b)||b.includes(a))return 1;const g=t=>{const o=new Set();for(let i=0;i<t.length-1;i++)o.add(t.slice(i,i+2));return o},A=g(a),B=g(b);if(!A.size||!B.size)return 1;let c=0;A.forEach(x=>{if(B.has(x))c++});return 2*c/(A.size+B.size)};
 const NOTSAME=[['25','24'],['27','4']]; // 用户指定:场次表 25集24(青雷闯讼铺抓人)不是日程表 25集24(师爷报告青雷报官):算新加场次(场次更动),日程那场仍未拍
 const isNS=(ep,sc)=>NOTSAME.some(m=>m[0]===String(ep)&&m[1]===String(sc));
-const SAME_MANUAL=[['20','21','19'],['26','20','21']];
+const SAME_MANUAL=[['20','21','19'],['26','20','21'],['25','25','24']]; // 用户 12/23 确认:场次表 25集25(师爷报告青雷报官)=大计划 25集24 改场号;大计划 25集25(公堂审张八弟)仍未拍
+const remapOf=(ep,sc)=>SAME_MANUAL.find(m=>m[0]===String(ep)&&m[1]===String(sc)&&m[1]!==m[2]&&NOTSAME.some(n=>n[0]===m[0]&&n[1]===m[2])); // 改场号且原场号另有已拍场次占用时,实拍场只对应日程原场号,不对应同号日程场
 const PLAN_NOTE=[['13','1D','原有13集1，0.6页']]; // 用户指定:13集1D(小温言轻上妆)不是大计划13集1(温父卖子入梨园),只备注原有13集1、0.6页,不列场号/日期/页数差异 // 用户指定:[集, 场次表场号, 日程表场号] 内容相同、拍摄时改了场号(20集19→21:乔装货郎盯梢)
 let _LN=null;
 function lnOf(s){ // 日夜内外先取大计划对应的场次;大计划没写(如 加戏/⭐)则用场次表 Excel 的 s.ln / s.io
   const fb=[s.ln,s.io].filter(Boolean).join(' · ');
   if(!PLAN)return fb;
   if(!_LN||_LN.n!==S.scenes.length||_LN.p!==PLAN){_LN={n:S.scenes.length,p:PLAN,m:new Map(),t:new Map()};
-    S.scenes.forEach(d=>{const ms=ePS().filter(ps=>(String(ps.ep)===String(d.ep)&&String(ps.sc)===String(d.sc)&&!isNS(d.ep,d.sc))||sameScene(d,ps));
+    S.scenes.forEach(d=>{const ms=ePS().filter(ps=>sameScene(d,ps));
       const u=k=>[...new Set(ms.map(p=>String(p[k]||'').trim()).filter(Boolean))];
       const a=u('light').join('/'),b=u('io').join('/');_LN.m.set(d.id,[a,b].filter(Boolean).join(' · '));_LN.t.set(d.id,[a,b])})}
   return _LN.m.get(s.id)||fb;
@@ -2374,6 +2375,7 @@ const MERGED=[['14','23','23B']]; // 用户指定:日程表 14集23A、23B 实�
 function sameScene(d,ps){
   if(String(d.ep)!==String(ps.ep))return false;
   if(isNS(d.ep,d.sc))return false;
+  const rm=remapOf(d.ep,d.sc);if(rm)return String(ps.sc)===rm[2];
   if(String(d.sc)===String(ps.sc))return true;
   if(SAME_MANUAL.some(m=>m[0]===String(d.ep)&&m[1]===String(d.sc)&&m[2]===String(ps.sc)))return true;
   if(MERGED.some(m=>m[0]===String(d.ep)&&m[1]===String(d.sc)&&m[2]===String(ps.sc)))return true;
@@ -2394,7 +2396,7 @@ function planAdded(){ // 加戏:场次表(已拍)里有、拍摄日程表里找�
 const NEWTXT='原大计划无,新加场次',CHGTXT='场次更动',newTxt=x=>{const pn=PLAN_NOTE.find(m=>m[0]===String(x.ep)&&m[1]===String(x.sc));return pn?pn[2]:(isNS(x.ep,x.sc)?CHGTXT:NEWTXT)};
 function planDiff(scope){
   const P=scope==='all'?{days:PLAN.days,scenes:ePS(),roles:PLAN.roles}:{days:PLAN.days,scenes:vPS(),roles:PLAN.roles},days=P.days,ADD=planAdded().filter(x=>scope==='all'||inV(x));
-  const IDS=new Map(),shot=new Set(S.scenes.filter(s=>!isNS(s.ep,s.sc)).map(s=>String(s.ep)+'|'+String(s.sc)));
+  const IDS=new Map(),shot=new Set(S.scenes.filter(s=>!isNS(s.ep,s.sc)&&!remapOf(s.ep,s.sc)).map(s=>String(s.ep)+'|'+String(s.sc)));
   { // 拍摄时场号拆分/改字母(15集4场→4A/4B、8集21A→21B):日程表对应的那一场也标已拍
     const nb=x=>{const q=/^(\d+)[A-Z]?$/.exec(String(x));return q?q[1]:null},dbk=new Set(shot);
     P.scenes.forEach(ps=>{const pk=ps.ep+'|'+ps.sc;if(!dbk.has(pk)&&S.scenes.some(d=>sameScene(d,ps)))shot.add(pk)});
@@ -2402,7 +2404,7 @@ function planDiff(scope){
   // 已拍与日程表的差异:页数、场号(拆分/改字母)、日程表有记录的几位主要角色
   const diffOf=ps=>{
     const pk=ps.ep+'|'+ps.sc,nb=x=>{const q=/^(\d+)[A-Z]?$/.exec(String(x));return q?q[1]:null};
-    let ms=S.scenes.filter(d=>!isNS(d.ep,d.sc)&&String(d.ep)+'|'+String(d.sc)===pk),split=false;
+    let ms=S.scenes.filter(d=>!isNS(d.ep,d.sc)&&!remapOf(d.ep,d.sc)&&String(d.ep)+'|'+String(d.sc)===pk),split=false;
     if(!ms.length){ms=S.scenes.filter(d=>sameScene(d,ps));split=true}
     if(!ms.length)return null;
     IDS.set(pk,ms.map(d=>d.id));
