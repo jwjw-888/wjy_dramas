@@ -2280,7 +2280,7 @@ function renderPlan(){
 
 
 /* ---- 简略大计划(顶部标签):只供阅读(plan_simple.json,来自拍摄计划「手机精简版」)。不计入场次/页数/占比/差异,也不与已拍场次连接;筛选(集数、日期、角色、搜寻)与电脑/手机版排版和大计划日程相同 ---- */
-let SIMPDATA=null,SIMPF={ep:'',date:'',role:'',q:''};
+let SIMPDATA=null,SIMPF={ep:'',dates:[],role:'',q:''};
 const SPMD=d=>{const [,m,dd]=d.split('-');return `${+m}/${+dd}`};
 async function renderSimple(box){
   box.innerHTML='<div class="empty">读取简略大计划中…</div>';
@@ -2288,28 +2288,27 @@ async function renderSimple(box){
   if(tab!=='simple')return;
   const sc=SIMPDATA.items.filter(x=>x.date);
   const eps=[...new Set(sc.map(x=>+x.ep))].sort((a,b)=>a-b);
-  const dates=[...new Set(sc.map(x=>x.date))];
   const roles=[...new Set(sc.flatMap(x=>x.roles))];
   box.innerHTML=`<div class="note"><b>简略大计划</b><p>仅供阅读：来自「拍摄计划_1210-0111_定版-v5_1」的手机精简版。不计入任何场次、页数、占比与差异，也不与已拍场次连接。</p></div>
   <div class="bar schf" style="margin-top:10px">
     <label>集数<select id="spEp"><option value="">全部</option>${eps.map(e=>`<option value="${e}"${SIMPF.ep==e?' selected':''}>${e}集</option>`).join('')}</select></label>
-    <label>拍摄日期<select id="spDate"><option value="">全部</option>${dates.map(d=>`<option value="${d}"${SIMPF.date===d?' selected':''}>${SPMD(d)}</option>`).join('')}</select></label>
+    <label>拍摄日期<button type="button" id="spDay" class="datebtn${SIMPF.dates.length?' set':''}">${calText(SIMPF.dates)}</button></label>
     <label>角色<select id="spRole"><option value="">全部</option>${roles.map(r=>`<option value="${esc(r)}"${SIMPF.role===r?' selected':''}>${esc(r)}</option>`).join('')}</select></label>
     <div class="full srow"><label>搜寻<input id="spQ" placeholder="场景、内容…" value="${esc(SIMPF.q)}"></label></div>
   </div>
   <div id="simList" style="margin-top:12px"></div>`;
   $('#spEp').onchange=e=>{SIMPF.ep=e.target.value;simpList()};
-  $('#spDate').onchange=e=>{SIMPF.date=e.target.value;simpList()};
+  $('#spDay').onclick=()=>openCal('simple');
   $('#spRole').onchange=e=>{SIMPF.role=e.target.value;simpList()};
   $('#spQ').oninput=e=>{SIMPF.q=e.target.value;simpList()};
   simpList();
 }
 function simpList(){
-  const f=SIMPF,q=f.q.trim().toLowerCase(),filt=!!(f.ep||f.date||f.role||q);
+  const f=SIMPF,q=f.q.trim().toLowerCase(),filt=!!(f.ep||f.dates.length||f.role||q);
   let cg='';const ITEMS=SIMPDATA.items.map(x=>{if(x.h){const m=/([AB])组/.exec(x.h);if(m)cg=m[1];return x}return x.date?{...x,grp:cg}:x});
   const rows=ITEMS.filter(x=>{
     if(x.h||x.sep)return!filt;
-    return(!f.ep||String(x.ep)===f.ep)&&(!f.date||x.date===f.date)&&(!f.role||x.roles.includes(f.role))&&(!q||(x.place+x.summary+x.ep+'集'+x.sc).toLowerCase().includes(q));
+    return(!f.ep||String(x.ep)===f.ep)&&(!f.dates.length||f.dates.includes(x.date))&&(!f.role||x.roles.includes(f.role))&&(!q||(x.place+x.summary+x.ep+'集'+x.sc).toLowerCase().includes(q));
   });
   const scenes=rows.filter(x=>x.date);
   const tot=scenes.reduce((a,x)=>a+(typeof x.pages==='number'?x.pages:0),0);
@@ -2709,20 +2708,20 @@ applyView();
 const dTok=str=>(String(str||'').match(/\d{1,2}\.\d{1,2}/g)||[]).map(t=>{const[a,b]=t.split('.');return+a*100+ +b});
 function dateHas(str,iso){const[,m,d]=iso.split('-');return dTok(str).includes(+m*100+ +d)} // 只比对实际出现的日期:一場拍兩天,兩天都選得到,中間日期選不到
 let CAL={y:YEAR,m:10},CALM='scenes'; // CALM:日历用在哪一页('scenes' 场次表 / 'plan' 大计划日程);拍摄日期可以复选
-const calSel=()=>CALM==='plan'?[...SCHF.dates]:($('#fDate').value?$('#fDate').value.split(','):[]);
-function calCnt(iso){if(CALM==='plan'){const[,m,d]=iso.split('-');return vPS().filter(s=>PLAN.days[s.day].m===+m&&PLAN.days[s.day].d===+d).length}return S.scenes.filter(s=>dateHas(s.date,iso)).length}
-function calBounds(){if(CALM==='plan'){const ms=vDays().map(d=>d.m);return[Math.min(...ms),Math.max(...ms)]}const all=S.scenes.flatMap(s=>dTok(s.date));if(!all.length){const n=new Date();return[(n.getMonth()+1),(n.getMonth()+1)]}return[Math.floor(Math.min(...all)/100),Math.floor(Math.max(...all)/100)]}
+const calSel=()=>CALM==='plan'?[...SCHF.dates]:CALM==='simple'?[...SIMPF.dates]:($('#fDate').value?$('#fDate').value.split(','):[]);
+function calCnt(iso){if(CALM==='simple')return SIMPDATA.items.filter(x=>x.date===iso).length;if(CALM==='plan'){const[,m,d]=iso.split('-');return vPS().filter(s=>PLAN.days[s.day].m===+m&&PLAN.days[s.day].d===+d).length}return S.scenes.filter(s=>dateHas(s.date,iso)).length}
+function calBounds(){if(CALM==='simple'){const ms=SIMPDATA.items.filter(x=>x.date).map(x=>+x.date.slice(5,7));return[Math.min(...ms),Math.max(...ms)]}if(CALM==='plan'){const ms=vDays().map(d=>d.m);return[Math.min(...ms),Math.max(...ms)]}const all=S.scenes.flatMap(s=>dTok(s.date));if(!all.length){const n=new Date();return[(n.getMonth()+1),(n.getMonth()+1)]}return[Math.floor(Math.min(...all)/100),Math.floor(Math.max(...all)/100)]}
 const calText=a=>!a.length?'全部':a.length<=2?a.map(v=>`${+v.slice(5,7)}/${+v.slice(8)}`).join('、'):`已选 ${a.length} 天`;
-function calLabel(){const a=calSel(),b=CALM==='plan'?$('#sDayBtn'):$('#fDateBtn');if(b){b.textContent=calText(a);b.classList.toggle('set',!!a.length)}}
-function calApply(a){a.sort();if(CALM==='plan'){SCHF.dates=a;schList()}else{$('#fDate').value=a.join(',');render()}calLabel()}
+function calLabel(){const a=calSel(),b=CALM==='plan'?$('#sDayBtn'):CALM==='simple'?$('#spDay'):$('#fDateBtn');if(b){b.textContent=calText(a);b.classList.toggle('set',!!a.length)}}
+function calApply(a){a.sort();if(CALM==='plan'){SCHF.dates=a;schList()}else if(CALM==='simple'){SIMPF.dates=a;simpList()}else{$('#fDate').value=a.join(',');render()}calLabel()}
 function drawCal(){
-  const[mn,mx]=calBounds();if(CAL.m<mn)CAL.m=mn;if(CAL.m>mx)CAL.m=mx;
-  const first=new Date(YEAR,CAL.m-1,1).getDay(),n=new Date(YEAR,CAL.m,0).getDate(),cur=calSel();
-  $('#calTitle').textContent=`${YEAR}年 ${CAL.m}月`;
+  const[mn,mx]=calBounds();const Y=CALM==='simple'&&CAL.m<6?YEAR+1:YEAR;if(CAL.m<mn)CAL.m=mn;if(CAL.m>mx)CAL.m=mx;
+  const first=new Date(Y,CAL.m-1,1).getDay(),n=new Date(Y,CAL.m,0).getDate(),cur=calSel();
+  $('#calTitle').textContent=`${Y}年 ${CAL.m}月`;
   $('#calPrev').disabled=CAL.m<=mn;$('#calNext').disabled=CAL.m>=mx;
   let h='';for(let i=0;i<first;i++)h+='<span></span>';
   for(let d=1;d<=n;d++){
-    const iso=`${YEAR}-${pad(CAL.m)}-${pad(d)}`,c=calCnt(iso);
+    const iso=`${Y}-${pad(CAL.m)}-${pad(d)}`,c=calCnt(iso);
     h+=`<button type="button" class="cd ${c?'has':''} ${cur.includes(iso)?'on':''}" data-d="${iso}" ${c?'':'disabled'}>${d}${c?`<i>${c}</i>`:''}</button>`;
   }
   $('#calGrid').innerHTML=h;
