@@ -1,10 +1,11 @@
 // 网络优先:有网时永远取最新的页面与 data.json,断网时才用缓存,
 // 这样更新网站内容后,手机上的 app 下次打开就会看到新数据。
-const CACHE = 'wjy-drames-v128';
+const CACHE = 'wjy-drames-v129';
 const CORE = [
   './',
   'index.html',
   'data.json',
+  'plan_simple.json',
   'manifest.webmanifest',
   'banner4.jpg',
   'icons/icon-192.png',

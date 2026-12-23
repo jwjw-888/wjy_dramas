@@ -223,6 +223,7 @@ b.rolelink::after{content:" ›";color:var(--accent);font-weight:400}
 .epbar{display:flex;height:26px;border-radius:5px;overflow:hidden;background:#101014}
 .epbar div{display:flex;align-items:center;justify-content:center;font:600 11px sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);overflow:hidden;white-space:nowrap;border-right:1px solid #17171c;min-width:0}
 .pieback,.coback{font-size:14px;font-weight:600;padding:6px 16px;border-radius:999px;color:var(--accent);border:1px solid var(--accent);background:rgba(217,181,108,.12);margin-top:4px}
+.sp-h td{font-weight:700;color:var(--accent);background:rgba(217,181,108,.12)}.sp-sep td{text-align:center;color:var(--mute);font-size:12px}.sp-chip{display:inline-block;margin:1px 4px 1px 0;padding:1px 8px;border-radius:999px;border:1px solid var(--accent);font-size:12px;white-space:nowrap}
 .pieback:hover,.coback:hover{background:rgba(217,181,108,.24);color:#fbefc6;border-color:#fbefc6}
 .pie svg{display:block;width:100%;max-width:520px;height:auto;margin:6px auto}
 .pie .pl{fill:#fff;font:700 15px sans-serif;paint-order:stroke;stroke:rgba(0,0,0,.55);stroke-width:3px;stroke-linejoin:round}
@@ -2177,7 +2178,7 @@ function epChart(rows){
   return`<div class="epc"><button class="pieback" type="button">← 返回长条图</button><h3>每集戏份分布(按页数)</h3><div class="note"><b>这张图怎么看</b><p>每一条是一集;条里各色块是各角色在这一集的页数占比(该角色页数 ÷ 这一集所有角色页数加总)。每一集只给页数最多的前 5 位角色上色(同一个角色颜色固定),其余角色合并成灰色。</p><p>色块越宽,代表那个角色在这一集的戏越重;鼠标移上去(手机长按)可以看到页数。左边的页数和场次数是这一集的实际总量。点任一集的长条,可以放大看每位角色的名字。</p></div>
     <div class="epleg">${leg}</div>${segs}</div>`;
 }
-document.addEventListener('click',e=>{if(e.target.closest('.coback')){COV=false;CV=false;SCH=false;render()}});
+document.addEventListener('click',e=>{if(e.target.closest('.coback')){COV=false;CV=false;SCH=false;SIMP=false;render()}});
 $('#pieBtn').onclick=()=>{PIE=!PIE;EPV=false;render()}; // 圆饼图自成一页,跟排版无关
 document.addEventListener('click',e=>{if(e.target.closest('.pieback')){PIE=false;EPV=false;tab='stats';render()}});
 function renderStats(rows){
@@ -2210,7 +2211,7 @@ function renderStats(rows){
 
 
 /* ---- 大计划:拍摄日程表(PDF) + 数据库场次 合并统计(独立页面,不影响其他统计) ---- */
-let PLAN=null,PLANERR=false,planSort='p',planLead='祝阮/阮卿卿',COV=false,SCH=false;
+let PLAN=null,PLANERR=false,planSort='p',planLead='祝阮/阮卿卿',COV=false,SCH=false,SIMP=false;
 let PLVIEW='11';
 const PLJ=u=>fetch(u,{cache:'no-cache'}).then(r=>r.json());
 Promise.all([PLJ('plan.json'),PLJ('plan12.json')]).then(([a,b])=>{const off=a.days.length;
@@ -2245,6 +2246,7 @@ function renderPlan(){
   const box=$('#vStats');
   if(!PLAN){box.innerHTML=`<div class="empty">${PLANERR?'大计划资料读取失败,请重新整理页面':'读取大计划资料中…'}</div>`;return}
   if(SCH){renderSched(box);return}
+  if(SIMP){renderSimple(box);return}
   const m=new Map();
   ePS().forEach(s=>m.set(s.ep+'|'+s.sc,{p:num(s.pages),cast:new Set(s.cast),src:'plan'}));
   let ov=0,ovp=0;
@@ -2257,7 +2259,7 @@ function renderPlan(){
   const roles=[...S.roles];ePS().forEach(s=>s.cast.forEach(r=>{if(!roles.includes(r))roles.push(r)}));
   const list=roles.map(r=>{let p=0,n=0;all.forEach(x=>{if(x.cast.has(r)){n++;p+=x.p||0}});return{r,p,n}}).sort((a,b)=>planSort==='n'?(b.n-a.n||b.p-a.p):(b.p-a.p||b.n-a.n));
   const bar=pc=>`<div class="meter"><i style="width:${Math.min(100,pc)}%"></i></div>`;
-  box.innerHTML=`<div class="bar sortbar topbtns"><button class="epbtn" id="plCo" type="button">🤝 角色对戏占比</button><button class="epbtn" id="plSch" type="button">📅 大计划日程(11月/12月)</button></div>
+  box.innerHTML=`<div class="bar sortbar topbtns"><button class="epbtn" id="plCo" type="button">🤝 角色对戏占比</button><button class="epbtn" id="plSimp" type="button">📋 简略大计划</button><button class="epbtn" id="plSch" type="button">📅 大计划日程(11月/12月)</button></div>
   <div class="note"><b>大计划统计的算法</b>
     <p>把「拍摄日程表」(11 月版与 12 月版合并,共 ${ePS().length} 场)和网站数据库里的场次(${S.scenes.filter(counted).length} 场)合在一起统计,同一集同一场两边都有时只算一次(已拍过的重复场次共 ${ov} 场、${fmt(ovp)} 页,已从日程表里扣除;已拍的场次页数和角色都以每天的场次表(数据库)为准;集数和场号一样就是同一场,内容有改也不算加戏;日程表的一场在场次表拆成 A、B 场的,如 15集4场→4A、4B,也算同一场、不算加戏,只算场次表的),合计 <span class="hl">${nsc}</span> 场、<span class="hl">${fmt(total)}</span> 页。</p>
     <p>场次占比 = 该角色有戏的场次数 ÷ 总场次数;页数占比 = 该角色所在场次的页数 ÷ 总页数。一场戏有多位角色时每人各算一次,所以占比加起来会超过 100%。</p>
@@ -2270,7 +2272,7 @@ function renderPlan(){
   list.map((x,i)=>{const ps=nsc?x.n/nsc*100:0,pp=total?x.p/total*100:0;return`<div class="st-card ${x.r===PINK?'pinkrow':''}"><div class="h"><span class="no">${i+1}</span><b>${esc(x.r)}</b></div><div class="r"><span>场次</span><strong>${x.n}</strong><em>${ps.toFixed(1)}%</em></div>${bar(ps)}<div class="r"><span>页数</span><strong>${fmt(x.p)}</strong><em>${pp.toFixed(1)}%</em></div>${bar(pp)}</div>`}).join('')+
   `</div><div class="scroll mtable plbar" style="margin-top:10px"><table><thead><tr><th>#</th><th>角色</th><th class="num">场次</th><th class="num">场次占比</th><th style="width:22%"></th><th class="num">页数</th><th class="num">页数占比</th><th style="width:22%"></th></tr></thead><tbody>`+
   list.map((x,i)=>{const ps=nsc?x.n/nsc*100:0,pp=total?x.p/total*100:0;return`<tr class="${x.r===PINK?'pinkrow':''}"><td>${i+1}</td><td><b>${x.r.split('/').map(p=>`<span style="white-space:nowrap">${esc(p)}</span>`).join('/<wbr>')}</b>${actHTML(x.r)}</td><td class="num">${x.n}</td><td class="num">${ps.toFixed(1)}%</td><td>${bar(ps)}</td><td class="num">${fmt(x.p)}</td><td class="num">${pp.toFixed(1)}%</td><td>${bar(pp)}</td></tr>`}).join('')+`</tbody></table></div>`;
-  $('#plCo').onclick=()=>{COV=true;render()};$('#plSch').onclick=()=>{SCH=true;render()};
+  $('#plCo').onclick=()=>{COV=true;render()};$('#plSimp').onclick=()=>{SIMP=true;render()};$('#plSch').onclick=()=>{SCH=true;render()};
   if(!roles.includes(planLead))planLead=PINK;
   if(COV){box.innerHTML='<button class="coback" type="button">← 返回大计划统计</button>'+coHTML(all,roles,planLead,'planLead');$('#planLead').onchange=e=>{planLead=e.target.value;render()}}
   else{document.querySelectorAll('.sortb').forEach(b=>b.onclick=()=>{planSort=b.dataset.s;render()});return}
@@ -2278,6 +2280,23 @@ function renderPlan(){
 }
 
 
+/* ---- 简略大计划:只供阅读(plan_simple.json,来自拍摄计划「手机精简版」)。不计入场次/页数/占比/差异,也不与已拍场次连接 ---- */
+let SIMPDATA=null;
+async function renderSimple(box){
+  box.innerHTML='<button class="coback" type="button">← 返回大计划统计</button><div class="empty">读取简略大计划中…</div>';
+  if(!SIMPDATA){try{const r=await fetch('plan_simple.json',{cache:'no-cache'});SIMPDATA=await r.json()}catch(e){box.querySelector('.empty').textContent='简略大计划读取失败,请重新整理页面';return}}
+  if(!SIMP)return;
+  const rows=SIMPDATA.items.map(x=>{
+    if(x.h)return`<tr class="sp-h"><td colspan="6">${esc(x.h)}</td></tr>`;
+    if(x.sep)return`<tr class="sp-sep"><td colspan="6">— ${esc(x.sep)} —</td></tr>`;
+    const [,m,d]=x.date.split('-');
+    const pg=typeof x.pages==='number'?String(x.pages):esc(x.pages);
+    return`<tr><td style="white-space:nowrap">${+m}/${+d}</td><td style="white-space:nowrap">${esc(x.ep)}集${esc(x.sc)}</td><td>${esc(x.place)}</td><td>${esc(x.summary)}</td><td class="num">${pg}</td><td>${x.roles.map(r=>`<span class="sp-chip">${esc(r)}</span>`).join('')}</td></tr>`;
+  }).join('');
+  box.innerHTML=`<button class="coback" type="button">← 返回大计划统计</button>
+  <div class="note"><b>简略大计划</b><p>仅供阅读：来自「拍摄计划_1210-0111_定版-v5_1」的手机精简版。不计入任何场次、页数、占比与差异，也不与已拍场次连接。</p></div>
+  <div class="scroll mtable" style="margin-top:10px"><table><thead><tr><th>日期</th><th>集场</th><th>景点</th><th>内容</th><th class="num">页数</th><th>角色</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
 /* ---- 大计划日程:把 PDF 拍摄日程做成跟「场次表」一样的版面(电脑版表格 / 手机版卡片) ---- */
 let SCHF={eps:[],dates:[],roles:[],q:'',diff:false,un:false,over:false},SCHSORT={key:'date',dir:1,auto:true};
 const SCOLS=[['date','日期','c1'],['ep','集','c2'],['sc','场',''],['light','气氛',''],['io','内外',''],['season','季节',''],['summary','内容概要',''],['cast','角色','nos'],['pages','页数','num'],['loc','实拍景地',''],['region','地区',''],['main','主场景',''],['sub','次场景',''],['hint','现场提示',''],['diff','与实拍差异','nos']];
