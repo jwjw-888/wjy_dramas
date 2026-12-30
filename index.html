@@ -480,12 +480,12 @@ body.mview .card>.bar .datebtn{font-size:14px;line-height:19px;padding:7px 6px}
 #odlg .och p{margin:0 0 1.1em;font-size:17.5px;line-height:1.95;text-indent:2em;text-align:justify;color:#332c22}
 #odlg .osep{text-align:center;color:#c9b586;letter-spacing:1em;margin:34px 0 0;font-size:13px}
 
-#odlg .ohead{flex-wrap:wrap}
-#odlg .oeps{flex:1 1 100%;display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#odlg .ohead{flex-wrap:wrap;padding:10px 16px 8px;gap:6px 12px}
+#odlg .oeps{flex:1 1 100%;display:flex;gap:6px;overflow-x:auto;padding:2px 0 2px;-webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-behavior:smooth}
 #odlg .oeps::-webkit-scrollbar{display:none}
-#odlg .oeps button{flex:1 0 auto;min-height:40px;padding:8px 14px;border-radius:999px;border:1px solid #c9b586;background:#fffaf0;color:#6b5322;font-size:15px;font-weight:600;cursor:pointer;white-space:nowrap}
+#odlg .oeps button{flex:0 0 auto;min-height:34px;padding:5px 11px;border-radius:999px;border:1px solid #c9b586;background:#fffaf0;color:#6b5322;font-size:13.5px;font-weight:600;line-height:1.2;cursor:pointer;white-space:nowrap}
 #odlg .oeps button.on{background:#a33b2e;border-color:#a33b2e;color:#fff7e8}
-#odlg .och{scroll-margin-top:118px}
+#odlg .och{scroll-margin-top:104px}
 @media(max-width:560px){header .bar{gap:6px}header .bar .xlink,header .bar button{padding:6px 10px;font-size:13px}}
 </style>
 <script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script","z6r15vwhhq");</script>
@@ -2926,9 +2926,10 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
 (function(){
   const dlg=$('#cdlg'),im=$('#cImg');
   const odlg=$('#odlg'),oBtns=[...odlg.querySelectorAll('.oeps button')];
-  const oMark=i=>oBtns.forEach(b=>b.classList.toggle('on',+b.dataset.ep===i));
+  let oCur=0;
+  const oMark=i=>{if(i===oCur)return;oCur=i;oBtns.forEach(b=>{const on=+b.dataset.ep===i;b.classList.toggle('on',on);if(on)b.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'})})};
   oBtns.forEach(b=>b.onclick=()=>{const i=+b.dataset.ep;oMark(i);$('#och'+i).scrollIntoView({behavior:'smooth',block:'start'})});
-  odlg.addEventListener('scroll',()=>{let cur=1;for(let i=1;i<=5;i++){if($('#och'+i).getBoundingClientRect().top<=140)cur=i}oMark(cur)},{passive:true});
+  odlg.addEventListener('scroll',()=>{let cur=+oBtns[0].dataset.ep;for(const b of oBtns){const s=$('#och'+b.dataset.ep);if(s&&s.getBoundingClientRect().top<=126)cur=+b.dataset.ep}oMark(cur)},{passive:true});
   $('#outlineBtn').onclick=()=>{odlg.showModal();odlg.scrollTop=0;oMark(1)};
   $('#oClose').onclick=()=>$('#odlg').close();
   $('#castBtn').onclick=()=>{if(!im.getAttribute('src'))im.src='cast/cast.jpg';dlg.showModal()};
