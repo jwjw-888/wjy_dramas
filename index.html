@@ -462,6 +462,31 @@ body.mview .card>.bar .datebtn{font-size:14px;line-height:19px;padding:7px 6px}
 .plbar td:nth-child(2) b.rolelink>span:last-child::after{content:" ›";color:var(--accent);font-weight:400}
 .overstat{margin:16px 0 6px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#121217}.overstat h4{margin:0 0 8px;font-size:14px;color:var(--accent)}.overstat .ov{display:flex;align-items:baseline;gap:14px;white-space:nowrap;padding:5px 0;border-top:1px solid #23232b}.overstat .ov:first-of-type{border-top:0}.overstat .ov b{min-width:96px;font-size:14px}.overstat .ov b.pk{color:var(--pink)}.overstat .ov span{font-variant-numeric:tabular-nums;min-width:52px;text-align:right}.overstat .ov small{color:var(--mute)}
 @media(max-width:560px){.overstat .ov{gap:8px}.overstat .ov b{min-width:86px}.overstat .ov span{min-width:44px}.overstat .ov small{font-size:11px}}
+
+/* 每集大纲:手机小说式阅读 */
+#odlg{width:min(620px,100vw);max-width:100vw;height:100dvh;max-height:100dvh;margin:0 auto;padding:0;border:0;border-radius:0;background:#f6efdd;color:#2b2620;overflow:auto}
+#odlg::backdrop{background:rgba(0,0,0,.65)}
+#odlg .ohead{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;background:rgba(246,239,221,.94);border-bottom:1px solid #ddd0b2;backdrop-filter:blur(4px)}
+#odlg .ohead b{font-size:16px;letter-spacing:.14em;color:#4a3a22}
+#odlg .ohead button{border:1px solid #c9b586;background:#fffaf0;color:#6b5322;border-radius:999px;padding:5px 16px;font-size:14px;cursor:pointer;white-space:nowrap}
+#odlg .obody{max-width:620px;margin:0 auto;padding:26px 24px 64px;font-family:"Noto Sans SC","Source Han Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
+#odlg .ovol{text-align:center;color:#8a6a2f;font-size:15px;letter-spacing:.18em;margin:6px 0 4px}
+#odlg .ovol-sub{text-align:center;color:#9a8a68;font-size:13px;margin:0 0 10px}
+#odlg .och{margin-top:38px}
+#odlg .och:first-of-type{margin-top:22px}
+#odlg .och h3{margin:0 0 6px;font-size:14px;font-weight:600;letter-spacing:.3em;color:#a33b2e}
+#odlg .och h2{margin:0 0 18px;font-size:23px;line-height:1.4;font-weight:700;color:#2b2620;letter-spacing:.04em;font-family:"Noto Sans SC","Source Han Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
+#odlg .och h2::after{content:"";display:block;width:42px;height:2px;margin-top:14px;background:#a33b2e}
+#odlg .och p{margin:0 0 1.1em;font-size:17.5px;line-height:1.95;text-indent:2em;text-align:justify;color:#332c22}
+#odlg .osep{text-align:center;color:#c9b586;letter-spacing:1em;margin:34px 0 0;font-size:13px}
+
+#odlg .ohead{flex-wrap:wrap}
+#odlg .oeps{flex:1 1 100%;display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#odlg .oeps::-webkit-scrollbar{display:none}
+#odlg .oeps button{flex:1 0 auto;min-height:40px;padding:8px 14px;border-radius:999px;border:1px solid #c9b586;background:#fffaf0;color:#6b5322;font-size:15px;font-weight:600;cursor:pointer;white-space:nowrap}
+#odlg .oeps button.on{background:#a33b2e;border-color:#a33b2e;color:#fff7e8}
+#odlg .och{scroll-margin-top:118px}
+@media(max-width:560px){header .bar{gap:6px}header .bar .xlink,header .bar button{padding:6px 10px;font-size:13px}}
 </style>
 <script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script","z6r15vwhhq");</script>
 </head>
@@ -473,6 +498,7 @@ body.mview .card>.bar .datebtn{font-size:14px;line-height:19px;padding:7px 6px}
     <button class="primary adm" id="addScene" hidden>+ 新增场次</button>
     <button class="adm" id="manage" hidden>选单/角色管理</button>
     <button class="adm" id="exp" hidden>导出 JSON</button>
+    <button type="button" class="xlink" id="outlineBtn">📖 每集大纲</button>
     <button type="button" class="xlink" id="castBtn">🎭 演员表</button>
     <a class="xlink" href="https://jwjw-888.github.io/fbq/" target="_blank" rel="noopener">🪶 凤不栖场次表</a>
     <button id="csv">导出 CSV</button>
@@ -588,6 +614,24 @@ body.mview .card>.bar .datebtn{font-size:14px;line-height:19px;padding:7px 6px}
 <dialog id="cdlg">
   <img id="cImg" alt="《刀笔娘子》演员角色对照表">
   <div class="cfoot"><button type="button" id="cSave">保存图片</button><button type="button" class="primary" id="cClose">关闭</button></div>
+</dialog>
+
+
+<dialog id="odlg" aria-label="每集大纲">
+  <div class="ohead"><b>每集大纲</b><button type="button" id="oClose">关闭</button><nav class="oeps" aria-label="选择集数"><button type="button" data-ep="1" class="on">第1集</button><button type="button" data-ep="2" class="">第2集</button><button type="button" data-ep="3" class="">第3集</button><button type="button" data-ep="4" class="">第4集</button><button type="button" data-ep="5" class="">第5集</button></nav></div>
+  <div class="obody">
+    <div class="ovol">第一卷：太平县立威・活殉与沉塘</div>
+    <p class="ovol-sub">（第 1～6 集）</p>
+<section class="och" id="och1"><h3>第 1 集</h3><h2>雪夜弃妻与棺中少女</h2><p>八年前的京城少女祝阮曾与姐妹偷看大戏、十里红妆嫁入沈府，却在六年前水匪攻城时，于风雪中难产遭沈家遗弃。</p><p>六年过去，太平县多了一位专替弱女子打官司的“刀笔娘子”阮卿卿。她与搭档拆穿张媒婆与贾大郎的骗婚把戏，逼对方签下认罪书退婚；暗中旁观的陆封曾许诺带祝阮回家，六年前劈棺却只见衣冠冢。</p><p>与此同时，少女许妮子被王夫人强逼为亡子冥婚“活殉”，许婆婆投河被拦后求助刀笔娘子。出殡队伍上山，棺木内传来妮子的挣扎。</p></section>
+<div class="osep">◆ ◆ ◆</div>
+<section class="och" id="och2"><h3>第 2 集</h3><h2>一簪截棺与旧字重逢</h2><p>墓地前，阮卿卿跃棺以簪刀相胁、割掌逼开棺木救走妮子，王夫人拿死契讨人。陆封拾起纸笺认出祝阮当年写下“卿”字的笔迹，下定决心追查。</p><p>阮卿卿分析死契怀疑孙媒氏，并闪回六年前与夏玉尔相识的经过；孙媒氏招认受王家指使，陆封追问林茑案失手原因并感叹卿卿六年变化。</p><p>妮子见林茑灵位后不再害怕，阮卿卿带人砸匾、劈柜救人，王夫人状告卿卿，陆封决意挖坟取证。</p></section>
+<div class="osep">◆ ◆ ◆</div>
+<section class="och" id="och3"><h3>第 3 集</h3><h2>世子亮牌与拒认旧人</h2><p>王家告状令程县令为难，夏玉尔探程夫人口风并陈情，促成程夫人逼县令升堂。</p><p>公堂对质时孙氏招认骗签死契，陆封撬开王大郎棺木验出致命伤，并亮出令牌定罪王夫人、立下殉节新规，县令才惊觉陆封为端王世子。</p><p>林母卖骨遭陆二惊觉；面对陆封，阮卿卿掌掴拒认，坦承自己已学会算计世道。</p></section>
+<div class="osep">◆ ◆ ◆</div>
+<section class="och" id="och4"><h3>第 4 集</h3><h2>替死之恩与沈家归来</h2><p>闪回补齐六年前细节：祝阮昏死雪地被掳，林茑开棺背她夜行，并换上喜服引开追兵。</p><p>林母卖骨被抓，阮卿卿祭林茑时与陆封对峙，前尘闪回则交代她破庙救芈大丽、知悉祝家满门抄斩、回京看祝府并改名办户牒。</p><p>方氏劝媳守节；阮卿卿抢头香掷筊遇见沈念卿心悸，见沈家迁回施粥。夏玉尔回孟家祭亡夫，与孟巧儿争吵晕倒，方氏图谋财产，有人放花后肖三郎闯入房中。</p></section>
+<div class="osep">◆ ◆ ◆</div>
+<section class="och" id="och5"><h3>第 5 集</h3><h2>沉塘惊魂与醉仙坊夜查</h2><p>往事闪回夏玉尔争嫁妆败诉、大丽解围开讼铺。</p><p>孟巧儿诬陷玉尔通奸，骄阳报信后阮卿卿闯宴摔酒壶，孟氏将玉尔沉塘，大丽水下撬笼、陆封率捕快救人。</p><p>众人夜查醉仙坊抓肖三郎、撬井救白芷；玉尔击鼓鸣冤，陆封拦孟巧儿并讨要印信，阮卿卿在公堂论辩揭发孟巧儿。</p></section>
+  </div>
 </dialog>
 
 <datalist id="l-date"></datalist><datalist id="l-light"></datalist><datalist id="l-place"></datalist><datalist id="l-main"></datalist><datalist id="l-sub"></datalist>
@@ -2881,6 +2925,12 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
 /* 演员角色对照表:一张固定的图(cast/cast.jpg),更新时直接换这张图 */
 (function(){
   const dlg=$('#cdlg'),im=$('#cImg');
+  const odlg=$('#odlg'),oBtns=[...odlg.querySelectorAll('.oeps button')];
+  const oMark=i=>oBtns.forEach(b=>b.classList.toggle('on',+b.dataset.ep===i));
+  oBtns.forEach(b=>b.onclick=()=>{const i=+b.dataset.ep;oMark(i);$('#och'+i).scrollIntoView({behavior:'smooth',block:'start'})});
+  odlg.addEventListener('scroll',()=>{let cur=1;for(let i=1;i<=5;i++){if($('#och'+i).getBoundingClientRect().top<=140)cur=i}oMark(cur)},{passive:true});
+  $('#outlineBtn').onclick=()=>{odlg.showModal();odlg.scrollTop=0;oMark(1)};
+  $('#oClose').onclick=()=>$('#odlg').close();
   $('#castBtn').onclick=()=>{if(!im.getAttribute('src'))im.src='cast/cast.jpg';dlg.showModal()};
   $('#cClose').onclick=()=>dlg.close();
   $('#cSave').onclick=async()=>{
