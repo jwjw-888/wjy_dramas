@@ -4,7 +4,7 @@
 
 ## 一、项目
 - 网站:GitHub 仓库 jwjw-888/wjy_dramas(分支 main),GitHub Pages,手机当 app 用。
-- 文件:index.html(全部界面与逻辑)、data.json(场次表:roles、scenes、sec)、plan.json(11月大计划:10/24–12/4)、plan12.json(12月大计划:11/22–12/16,拍摄日程表 1122-1216 计划1118版)、sw.js(缓存版本号,每次改网页就加 1)。
+- 文件:index.html(全部界面与逻辑)、data.json(场次表:roles、scenes、sec)、plan.json(11月大计划:10/24–12/4)、plan12.json(12月大计划:11/22–12/16,拍摄日程表 1122-1216 计划1118版)、plan1.json(1月大计划:1/1–1/25,来自 0101-0125 计划文字判读 xlsx;与 12 月重复的场次以 1 月为准,1 月 > 12 月 > 11 月,重复不计、sw.js(缓存版本号,每次改网页就加 1)。
 - 导入 Excel 只改 data.json;改界面才改 index.html 和 sw.js。
 - 测试:本机 http.server + Playwright。
 

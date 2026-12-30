@@ -2214,16 +2214,17 @@ function renderStats(rows){
 let PLAN=null,PLANERR=false,planSort='p',planLead='祝阮/阮卿卿',COV=false,SCH=false;
 let PLVIEW='11';
 const PLJ=u=>fetch(u,{cache:'no-cache'}).then(r=>r.json());
-Promise.all([PLJ('plan.json'),PLJ('plan12.json')]).then(([a,b])=>{const off=a.days.length;
-  PLAN={src:a.src,roles:a.roles,allRoles:[...new Set([...a.roles,...b.roles])],
-    days:[...a.days.map(d=>({...d,pl:'11'})),...b.days.map(d=>({...d,pl:'12'}))],
-    scenes:[...a.scenes.map(x=>({...x,pl:'11'})),...b.scenes.map(x=>({...x,pl:'12',day:x.day+off}))]};
+Promise.all([PLJ('plan.json'),PLJ('plan12.json'),PLJ('plan1.json')]).then(([a,b,c])=>{const off=a.days.length,off2=off+b.days.length;
+  PLAN={src:a.src,roles:a.roles,allRoles:[...new Set([...a.roles,...b.roles,...c.roles])],
+    days:[...a.days.map(d=>({...d,pl:'11'})),...b.days.map(d=>({...d,pl:'12'})),...c.days.map(d=>({...d,pl:'1'}))],
+    scenes:[...a.scenes.map(x=>({...x,pl:'11'})),...b.scenes.map(x=>({...x,pl:'12',day:x.day+off})),...c.scenes.map(x=>({...x,pl:'1',day:x.day+off2}))]};
   PLAN.k12=new Set(PLAN.scenes.filter(x=>x.pl==='12').map(x=>x.ep+'|'+x.sc));
+  PLAN.k1=new Set(PLAN.scenes.filter(x=>x.pl==='1').map(x=>x.ep+'|'+x.sc));
   if(tab==='plan'||tab==='scenes')render()}).catch(()=>{PLANERR=true;if(tab==='plan')render()});
-const ePS=()=>PLAN.scenes.filter(x=>!(x.pl==='11'&&PLAN.k12.has(x.ep+'|'+x.sc))); // 两版合并统计:同集同场号以 12 月版为准,11 月版那一场不计入
+const ePS=()=>PLAN.scenes.filter(x=>{const k=x.ep+'|'+x.sc;return !(x.pl==='11'&&(PLAN.k12.has(k)||PLAN.k1.has(k)))&&!(x.pl==='12'&&PLAN.k1.has(k))}); // 合并统计:同集同场号以最后更新的版本为准(1 月 > 12 月 > 11 月),旧版那一场不重复计入
 const vPS=()=>PLAN.scenes.filter(x=>x.pl===PLVIEW); // 大计划日程页目前看的那一版
 const vDays=()=>PLAN.days.filter(d=>d.pl===PLVIEW);
-const inV=x=>{const q=[...String(x.dbdate||'').matchAll(/(\d+)\D+(\d+)/g)][0];if(!q)return PLVIEW==='12';const md=+q[1]*100+ +q[2];return PLVIEW==='12'?md>=1201:md<1201}; // 加戏:12/1 以后归 12 月版
+const inV=x=>{const q=[...String(x.dbdate||'').matchAll(/(\d+)\D+(\d+)/g)][0];if(!q)return PLVIEW==='12';const md=+q[1]*100+ +q[2];return PLVIEW==='12'?md>=1201:PLVIEW==='1'?md<200:md>=200&&md<1201}; // 加戏:12/1 以后归 12 月版
 function coHTML(all,roles,lead,selId){
   const bar=pc=>`<div class="meter"><i style="width:${Math.min(100,pc)}%"></i></div>`;
   if(!roles.includes(lead))lead=PINK;
@@ -2258,9 +2259,9 @@ function renderPlan(){
   const roles=[...S.roles];ePS().forEach(s=>s.cast.forEach(r=>{if(!roles.includes(r))roles.push(r)}));
   const list=roles.map(r=>{let p=0,n=0;all.forEach(x=>{if(x.cast.has(r)){n++;p+=x.p||0}});return{r,p,n}}).sort((a,b)=>planSort==='n'?(b.n-a.n||b.p-a.p):(b.p-a.p||b.n-a.n));
   const bar=pc=>`<div class="meter"><i style="width:${Math.min(100,pc)}%"></i></div>`;
-  box.innerHTML=`<div class="bar sortbar topbtns"><button class="epbtn" id="plCo" type="button">🤝 角色对戏占比</button><button class="epbtn" id="plSch" type="button">📅 大计划日程(11月/12月)</button></div>
+  box.innerHTML=`<div class="bar sortbar topbtns"><button class="epbtn" id="plCo" type="button">🤝 角色对戏占比</button><button class="epbtn" id="plSch" type="button">📅 大计划日程(11月/12月/1月)</button></div>
   <div class="note"><b>大计划统计的算法</b>
-    <p>把「拍摄日程表」(11 月版与 12 月版合并,共 ${ePS().length} 场)和网站数据库里的场次(${S.scenes.filter(counted).length} 场)合在一起统计,同一集同一场两边都有时只算一次(已拍过的重复场次共 ${ov} 场、${fmt(ovp)} 页,已从日程表里扣除;已拍的场次页数和角色都以每天的场次表(数据库)为准;集数和场号一样就是同一场,内容有改也不算加戏;日程表的一场在场次表拆成 A、B 场的,如 15集4场→4A、4B,也算同一场、不算加戏,只算场次表的),合计 <span class="hl">${nsc}</span> 场、<span class="hl">${fmt(total)}</span> 页。</p>
+    <p>把「拍摄日程表」(11、12、1 月版合并,共 ${ePS().length} 场)和网站数据库里的场次(${S.scenes.filter(counted).length} 场)合在一起统计,同一集同一场两边都有时只算一次(已拍过的重复场次共 ${ov} 场、${fmt(ovp)} 页,已从日程表里扣除;已拍的场次页数和角色都以每天的场次表(数据库)为准;集数和场号一样就是同一场,内容有改也不算加戏;日程表的一场在场次表拆成 A、B 场的,如 15集4场→4A、4B,也算同一场、不算加戏,只算场次表的),合计 <span class="hl">${nsc}</span> 场、<span class="hl">${fmt(total)}</span> 页。</p>
     <p>场次占比 = 该角色有戏的场次数 ÷ 总场次数;页数占比 = 该角色所在场次的页数 ÷ 总页数。一场戏有多位角色时每人各算一次,所以占比加起来会超过 100%。</p>
     <p>⚠ 11 月日程表只标出 5 位主要角色(祝阮/阮卿卿、陆封、夏玉尔、沈心阳、芈大丽);12 月日程表标出了全部角色栏位,未标出的角色数字只来自数据库,会偏低。</p>
     <p>11 月版与 12 月版重复的场次(集数和场号相同)只计 12 月版那一场的细节,11 月版那一场不再计入。</p><p>这一页是独立统计,不影响「戏份占比」和其他页面。</p></div>
@@ -2333,8 +2334,8 @@ const SCOLS=[['date','日期','c1'],['ep','集','c2'],['sc','场',''],['light','
 function renderSched(box){
   const P={days:PLAN.days,scenes:vPS()},VD=vDays(),eps=[...new Set([...P.scenes,...planAdded().filter(inV)].map(s=>+s.ep))].sort((a,b)=>a-b);
   box.innerHTML=`<button class="coback" type="button">← 返回大计划统计</button>
-  <div class="bar sortbar topbtns" style="margin:8px 0 0"><button class="epbtn${PLVIEW==='11'?' on':''}" id="vw11" type="button">11月大计划</button><button class="epbtn${PLVIEW==='12'?' on':''}" id="vw12" type="button">12月大计划</button></div>
-  <h3 style="margin:14px 0 10px;font-size:16px">大计划日程<small style="margin-left:8px;color:var(--mute);font-weight:400">${PLVIEW==='11'?'11月':'12月'}拍摄日程表(PDF)<span style="margin-left:8px;white-space:nowrap;font-weight:700;color:#4ade80">${VD[0].m}/${VD[0].d} – ${VD[VD.length-1].m}/${VD[VD.length-1].d}</span></small></h3>
+  <div class="bar sortbar topbtns" style="margin:8px 0 0"><button class="epbtn${PLVIEW==='11'?' on':''}" id="vw11" type="button">11月大计划</button><button class="epbtn${PLVIEW==='12'?' on':''}" id="vw12" type="button">12月大计划</button><button class="epbtn${PLVIEW==='1'?' on':''}" id="vw1" type="button">1月大计划</button></div>
+  <h3 style="margin:14px 0 10px;font-size:16px">大计划日程<small style="margin-left:8px;color:var(--mute);font-weight:400">${PLVIEW==='11'?'11月':PLVIEW==='1'?'1月':'12月'}拍摄日程表(PDF)<span style="margin-left:8px;white-space:nowrap;font-weight:700;color:#4ade80">${VD[0].m}/${VD[0].d} – ${VD[VD.length-1].m}/${VD[VD.length-1].d}</span></small></h3>
   <div class="bar schf">
     <label>集数<button type="button" id="sEpBtn" class="datebtn">全部</button></label>
     <label>拍摄日期<button type="button" id="sDayBtn" class="datebtn">全部</button></label>
@@ -2342,7 +2343,7 @@ function renderSched(box){
     <div class="full srow"><label>搜寻<input id="sQ" placeholder="场景、内容…" value="${esc(SCHF.q)}"></label><div class="ckgrp"><label class="diffck"><input type="checkbox" id="sDiff" ${SCHF.diff?'checked':''}><span>只看已拍有差异</span></label><label class="diffck"><input type="checkbox" id="sUn" ${SCHF.un?'checked':''}><span>未拍摄场次</span></label><label class="diffck"><input type="checkbox" id="sOver" ${SCHF.over?'checked':''}><span>过期未拍的场次</span></label></div></div>
   </div>
   <div id="schList" style="margin-top:12px"></div>`;
-  $('#vw11').onclick=()=>{PLVIEW='11';render()};$('#vw12').onclick=()=>{PLVIEW='12';render()};
+  $('#vw11').onclick=()=>{PLVIEW='11';render()};$('#vw12').onclick=()=>{PLVIEW='12';render()};$('#vw1').onclick=()=>{PLVIEW='1';render()};
   $('#sEpBtn').onclick=()=>openEp('plan');EPM='plan';epLabel();
   $('#sDayBtn').onclick=()=>openCal('plan');CALM='plan';calLabel();
   $('#sRoBtn').onclick=()=>openRo('plan');ROM='plan';roLabel();
@@ -2482,7 +2483,7 @@ function schList(){
   const {P,days,ADD,shot,diffOf,dfl,dfHTML,over}=planDiff();
   const q=toSimp(SCHF.q.trim()).split(/\s+/).filter(Boolean);
   const hay=s=>{const d=s.add?{n:'',m:'',d:'',wk:'',wx:'',grp:''}:days[s.day];return toSimp([s.add?'新加场次 原大计划无 加戏 '+s.dbdate:'',s.ep,s.sc,s.loc,s.region,s.main,s.sub,s.hint,s.act,s.light,s.io,s.season,s.summary,s.cast.join(' '),'DAY'+d.n,d.m+'月'+d.d+'日',d.m+'.'+d.d,d.m+'/'+d.d,d.wk,d.wx,d.grp,(s.add||shot.has(s.ep+'|'+s.sc))?'已拍':''].join(' '))};
-  let rows=[...P.scenes,...(SCHF.dates.length?[]:ADD)].map((s,i)=>({s,i})).filter(x=>(!SCHF.eps.length||SCHF.eps.includes(+x.s.ep))&&(!SCHF.dates.length||(!x.s.add&&SCHF.dates.includes(`${YEAR}-${pad(days[x.s.day].m)}-${pad(days[x.s.day].d)}`)))&&(!SCHF.roles.length||SCHF.roles.every(r=>x.s.cast.includes(r)))&&(!q.length||q.every(t=>hay(x.s).includes(t)))&&(!SCHF.diff||(dfl(x.s)&&!over(x.s)))&&(!SCHF.over||over(x.s))&&(!SCHF.un||(!x.s.add&&!shot.has(x.s.ep+'|'+x.s.sc))));
+  let rows=[...P.scenes,...(SCHF.dates.length?[]:ADD)].map((s,i)=>({s,i})).filter(x=>(!SCHF.eps.length||SCHF.eps.includes(+x.s.ep))&&(!SCHF.dates.length||(!x.s.add&&SCHF.dates.includes(`${days[x.s.day].m<6?YEAR+1:YEAR}-${pad(days[x.s.day].m)}-${pad(days[x.s.day].d)}`)))&&(!SCHF.roles.length||SCHF.roles.every(r=>x.s.cast.includes(r)))&&(!q.length||q.every(t=>hay(x.s).includes(t)))&&(!SCHF.diff||(dfl(x.s)&&!over(x.s)))&&(!SCHF.over||over(x.s))&&(!SCHF.un||(!x.s.add&&!shot.has(x.s.ep+'|'+x.s.sc))));
   const scNo=v=>{const m=String(v).match(/\d+/);return m?+m[0]:0};
   const eff=(SCHF.eps.length&&(SCHSORT.auto||VIEW==='card'))?{key:SCHF.eps.length>1?'ep':'sc',dir:1}:SCHSORT; // 选了某一集:预设按场号递增,才看得出剧情发展顺序
   const k=eff.key,dir=eff.dir;
@@ -2726,7 +2727,7 @@ function calLabel(){const a=calSel(),b=CALM==='plan'?$('#sDayBtn'):CALM==='simpl
 function calApply(a){a.sort();if(CALM==='plan'){SCHF.dates=a;schList()}else if(CALM==='simple'){SIMPF.dates=a;simpList()}else{$('#fDate').value=a.join(',');render()}calLabel()}
 function drawCal(){
   const[mn,mx]=calBounds();if(CAL.m<mn)CAL.m=mn;if(CAL.m>mx)CAL.m=mx;
-  const sim=CALM==='simple',mo=sim&&CAL.m>12?CAL.m-12:CAL.m,Y=sim&&CAL.m>12?YEAR+1:YEAR; // 简略大计划的月份按时间顺序:13 = 2027 年 1 月
+  const sim=CALM==='simple',mo=sim&&CAL.m>12?CAL.m-12:CAL.m,Y=(sim&&CAL.m>12)||(CALM==='plan'&&CAL.m<6)?YEAR+1:YEAR; // 简略大计划的月份按时间顺序:13 = 2027 年 1 月
   const first=new Date(Y,mo-1,1).getDay(),n=new Date(Y,mo,0).getDate(),cur=calSel();
   $('#calTitle').textContent=`${Y}年 ${mo}月`;
   $('#calPrev').disabled=CAL.m<=mn;$('#calNext').disabled=CAL.m>=mx;
