@@ -2264,7 +2264,7 @@ function renderPlan(){
     <p>把「拍摄日程表」(11、12、1 月版合并,共 ${ePS().length} 场)和网站数据库里的场次(${S.scenes.filter(counted).length} 场)合在一起统计,同一集同一场两边都有时只算一次(已拍过的重复场次共 ${ov} 场、${fmt(ovp)} 页,已从日程表里扣除;已拍的场次页数和角色都以每天的场次表(数据库)为准;集数和场号一样就是同一场,内容有改也不算加戏;日程表的一场在场次表拆成 A、B 场的,如 15集4场→4A、4B,也算同一场、不算加戏,只算场次表的),合计 <span class="hl">${nsc}</span> 场、<span class="hl">${fmt(total)}</span> 页。</p>
     <p>场次占比 = 该角色有戏的场次数 ÷ 总场次数;页数占比 = 该角色所在场次的页数 ÷ 总页数。一场戏有多位角色时每人各算一次,所以占比加起来会超过 100%。</p>
     <p>⚠ 11 月日程表只标出 5 位主要角色(祝阮/阮卿卿、陆封、夏玉尔、沈心阳、芈大丽);12 月日程表标出了全部角色栏位,未标出的角色数字只来自数据库,会偏低。</p>
-    <p>11 月版与 12 月版重复的场次(集数和场号相同)只计 12 月版那一场的细节,11 月版那一场不再计入。</p><p>这一页是独立统计,不影响「戏份占比」和其他页面。</p></div>
+    <p>11 月版、12 月版与 1 月版重复的场次(集数和场号相同)以最后更新的版本为准(1 月 &gt; 12 月 &gt; 11 月),只计最新版那一场的细节,旧版那一场不再计入。</p><p>这一页是独立统计,不影响「戏份占比」和其他页面。</p></div>
   <div class="sum"><div><b>${nsc}</b><span>总场次</span></div><div><b>${fmt(total)}</b><span>总页数</span></div><div><b>${ePS().length}</b><span>日程表</span></div><div><b>${S.scenes.filter(counted).length}</b><span>数据库</span></div></div>
   <p class="dedup">重复已扣除:<b>−${ov} 场、−${fmt(ovp)} 页</b>(日程表和数据库都有的场次只算一次)</p>
   <div class="bar sortbar" style="margin-top:14px"><span class="hint">排序:</span><button class="sortb ${planSort==='p'?'on':''}" data-s="p">按页数</button><button class="sortb ${planSort==='n'?'on':''}" data-s="n">按场次</button></div>
@@ -2439,11 +2439,11 @@ function planDiff(scope){
     else if(extra.length)out.push('实拍多了:'+extra.join('、'));
     return out;
   };
-  const today=(()=>{const n=new Date();return n.getMonth()*100+n.getDate()})();
+  const today=(()=>{const n=new Date();return n.getFullYear()*10000+(n.getMonth()+1)*100+n.getDate()})(); // 带年份比:1 月计划是 2027 年,12 月时还是将来,不能标过期未拍
   const dfl=ps=>{if(ps.add)return[newTxt(ps)];
     if(!shot.has(ps.ep+'|'+ps.sc)){ // 还没拍:日程日期已经过了、场次表还没有这场 → 过期未拍(取消?顺延?);将来拍了,就改归「和大计划有差异」
       const u=(ps.unsure||[]).filter(r=>ps.cast.includes(r)),d=days[ps.day];
-      if(!(d&&(d.m-1)*100+d.d<today))return null;
+      if(!(d&&(d.m<6?2027:2026)*10000+d.m*100+d.d<today))return null; // 计划日期:2026 年 10–12 月 / 2027 年 1 月
       return['未拍（取消?顺延?）']}
     const o=diffOf(ps);return o&&o.length?o:null};
   const over=ps=>!ps.add&&!shot.has(ps.ep+'|'+ps.sc)&&!!dfl(ps); // 过期未拍
