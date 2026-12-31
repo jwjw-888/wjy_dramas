@@ -1985,7 +1985,7 @@ const T2S=(()=>{const t="喪為舉樂書亂產傷蘭內擊匱單賣廳縣場奪�
 const toSimp=x=>String(x||'').replace(/[\u3400-\u9fff]/g,c=>T2S[c]||c).toLowerCase();
 let NPONLY=false,DFONLY=false;
 function filtered(){
-  const dfk=DFONLY&&PLAN?(()=>{const add=new Set(planAdded().map(x=>x.id)),dd=dbDiff();return new Set(S.scenes.filter(s=>!add.has(s.id)&&dd.has(s.id)).map(s=>s.id))})():null; // 「已拍但大计划没有」的场次(★)不算在里面
+  const dfk=DFONLY&&PLAN?(()=>{const add=new Set(planAdded().map(x=>x.id)),dd=dbDiff();return new Set(S.scenes.filter(s=>!add.has(s.id)&&(dd.get(s.id)||[]).some(x=>x!==BUTXT)).map(s=>s.id))})():null; // 「已拍但大计划没有」的场次(★)不算在里面
   const npk=NPONLY&&PLAN?new Set(planAdded().map(x=>x.id)):null;
   const ep=$('#fEp').value?$('#fEp').value.split(','):[],dt=$('#fDate').value,ro=$('#fRole').value?$('#fRole').value.split('|'):[],q=toSimp($('#fQ').value.trim()),ph=$('#fPhoto').checked;
   const base=sorted();
@@ -2073,7 +2073,7 @@ function renderScenes(rows){
   const abH=[...abM.keys()].sort().map(d=>`<span class="abday">${d}　A 组 ${abM.get(d).A[0]} 场 · ${fmt(abM.get(d).A[1])} 页　B 组 ${abM.get(d).B[0]} 场 · ${fmt(abM.get(d).B[1])} 页</span>`).join('');
   const pgOf=s=>num(s.pages)!==null?`${fmt(s.pages)}<small>页</small>`:esc(s.pnote||'');
   const late=s=>/^12\.(1[7-9]|[23]\d)/.test(String(s.date||'')),grpOf=s=>{const t=String(s.date||'').split(/[\/、\\\-]/).map(x=>x.trim()).find(x=>/^\d+\.\d+[ab]$/i.test(x));return t?(/b$/i.test(t)?' grpB':' grpA'):''},grpLab=s=>s.date==='12.17a'?'A 组':s.date==='12.17b'?'B 组':'',dShow=(d,br)=>{const s=String(d||''),m=/([a-zA-Z]+)$/.exec(s),base=esc(m?s.slice(0,-m[1].length):s).replace('/',br?'/<br>':'/');return m?base+`<span class="abl ${m[1].toUpperCase()==='A'?'abA':'abB'}">${m[1].toUpperCase()==='A'?'A':'B'}</span>`:base};
-  const DD=PLAN?dbDiff():new Map(),ddL=s=>{const a=DD.get(s.id)||[];return late(s)?a.filter(x=>x!==NEWTXT&&x!==CHGTXT):a},ddHTML=s=>ddL(s).length?`<div class="pl-diff${ddL(s).length===1&&(ddL(s)[0]===NEWTXT||ddL(s)[0]===CHGTXT)?' pl-new':''}">${ddL(s).map(esc).join('<br>')}</div>`:'',ddMark=s=>ddL(s).length&&!NOP.has(s.id)?'<b class="dfx" title="和大计划有差异">♦️</b>':'';
+  const DD=PLAN?dbDiff():new Map(),ddL=s=>{const a=DD.get(s.id)||[];return late(s)?a.filter(x=>x!==NEWTXT&&x!==CHGTXT):a},ddHTML=s=>ddL(s).length?`<div class="pl-diff${ddL(s).length===1&&(ddL(s)[0]===NEWTXT||ddL(s)[0]===CHGTXT||ddL(s)[0]===BUTXT)?' pl-new':''}">${ddL(s).map(esc).join('<br>')}</div>`:'',ddMark=s=>ddL(s).some(x=>x!==BUTXT)&&!NOP.has(s.id)?'<b class="dfx" title="和大计划有差异">♦️</b>':'';
   const NOP=new Set(PLAN?planAdded().map(x=>x.id):[]),npTag=s=>NOP.has(s.id)&&!late(s)?'<i class="nplan" title="大计划无">⭐</i>':'';
   const chipsBr=s=>{const a=S.roles.filter(r=>s.cast[r]).map(r=>`<span class="chip rc ${s.cast[r]===2?'z':''} ${r===PINK?'pink':''}">${esc(r)}</span>`);return`<div class="rl">${a.join('')}</div>`};
   const chipsOf=s=>S.roles.filter(r=>s.cast[r]).map(r=>`<span class="chip rc ${s.cast[r]===2?'z':''} ${r===PINK?'pink':''}">${esc(r)}</span>`).join('');
@@ -2441,6 +2441,7 @@ function planAdded(){ // 加戏:场次表(已拍)里有、拍摄日程表里找�
    .sort((a,b)=>(+a.ep-+b.ep)||(parseInt(String(a.sc))||0)-(parseInt(String(b.sc))||0)||String(a.sc).localeCompare(String(b.sc)));
 }
 /* 大计划日程与已拍场次的差异(日程页和场次表共用) */
+const isBuShot=ps=>/^补[：:]/.test(String(ps.summary||'')),BUTXT='补拍镜头'; // 大计划概要「补：」=已拍场次补拍镜头(用户12/31裁决):不是差异,只备注补拍镜头
 const NEWTXT='原大计划无,新加场次',CHGTXT='场次更动',newTxt=x=>{const pn=PLAN_NOTE.find(m=>m[0]===String(x.ep)&&m[1]===String(x.sc));return pn?pn[2]:(isNS(x.ep,x.sc)?CHGTXT:NEWTXT)};
 function planDiff(scope){
   const P=scope==='all'?{days:PLAN.days,scenes:ePS(),roles:PLAN.roles}:{days:PLAN.days,scenes:vPS(),roles:PLAN.roles},days=P.days,ADD=planAdded().filter(x=>scope==='all'||inV(x));
@@ -2456,6 +2457,7 @@ function planDiff(scope){
     if(!ms.length){ms=S.scenes.filter(d=>sameScene(d,ps));split=true}
     if(!ms.length)return null;
     IDS.set(pk,ms.map(d=>d.id));
+    if(isBuShot(ps))return[BUTXT]; // 补拍镜头:不列日期/页数/角色差异
     const pn=ms.map(d=>PLAN_NOTE.find(m=>m[0]===String(d.ep)&&m[1]===String(d.sc))).find(Boolean);
     if(pn)return[pn[2]]; // 只备注原有场次,不列场号/日期/页数差异
     const out=[],mg=split&&ms.length===1?MERGED.find(m=>m[0]===String(ps.ep)&&m[1]===String(ms[0].sc)&&(ps.sc===m[2]||ps.sc===m[1]+'A')):null,
@@ -2484,15 +2486,16 @@ function planDiff(scope){
     return out;
   };
   const today=(()=>{const n=new Date();return n.getFullYear()*10000+(n.getMonth()+1)*100+n.getDate()})(); // 带年份比:1 月计划是 2027 年,12 月时还是将来,不能标过期未拍
-  const dfl=ps=>{if(ps.add)return[newTxt(ps)];
+  const dfl=ps=>{if(isBuShot(ps))return[BUTXT]; // 补拍镜头不算差异、不算过期未拍
+    if(ps.add)return[newTxt(ps)];
     if(!shot.has(ps.ep+'|'+ps.sc)){ // 还没拍:日程日期已经过了、场次表还没有这场 → 过期未拍(取消?顺延?);将来拍了,就改归「和大计划有差异」
       const u=(ps.unsure||[]).filter(r=>ps.cast.includes(r)),d=days[ps.day];
       if(!(d&&(d.m<6?2027:2026)*10000+d.m*100+d.d<today))return null; // 计划日期:2026 年 10–12 月 / 2027 年 1 月
       return['未拍（取消?顺延?）']}
     const o=diffOf(ps);return o&&o.length?o:null};
-  const over=ps=>!ps.add&&!shot.has(ps.ep+'|'+ps.sc)&&!!dfl(ps); // 过期未拍
-  const dfHTML=ps=>{const o=dfl(ps);return o?`<div class="pl-diff${o.length===1&&(o[0]===NEWTXT||o[0]===CHGTXT)?' pl-new':''}${over(ps)?' pl-over':''}">${o.map(esc).join('<br>')}</div>`:''};
-  return{P,days,ADD,shot,diffOf,dfl,dfHTML,IDS,over};
+  const over=ps=>!ps.add&&!isBuShot(ps)&&!shot.has(ps.ep+'|'+ps.sc)&&!!dfl(ps); // 过期未拍
+  const dfHTML=ps=>{const o=dfl(ps);return o?`<div class="pl-diff${o.length===1&&(o[0]===NEWTXT||o[0]===CHGTXT||o[0]===BUTXT)?' pl-new':''}${over(ps)?' pl-over':''}">${o.map(esc).join('<br>')}</div>`:''};
+  return{P,days,ADD,shot,diffOf,dfl,dfHTML,IDS,over,isBu:isBuShot};
 }
 let DBDIFF_C=null;
 function dbDiff(){ // 场次表用:场次编号 → 与大计划的差异说明
@@ -2524,11 +2527,11 @@ const inp=bar.querySelector('input');inp.max=v.scrollWidth-v.clientWidth;inp.val
 document.addEventListener('DOMContentLoaded',()=>{const v=document.getElementById('vScenes');if(v)new MutationObserver(hBarSync).observe(v,{childList:true});});
 window.addEventListener('resize',hBarSync);
 function schList(){
-  const {P,days,ADD,shot,diffOf,dfl,dfHTML,over}=planDiff();
+  const {P,days,ADD,shot,diffOf,dfl,dfHTML,over,isBu}=planDiff();
   const q=toSimp(SCHF.q.trim()).split(/\s+/).filter(Boolean);
   const hay=s=>{const d=s.add?{n:'',m:'',d:'',wk:'',wx:'',grp:''}:days[s.day];return toSimp([s.add?'新加场次 原大计划无 加戏 '+s.dbdate:'',s.ep,s.sc,s.loc,s.region,s.main,s.sub,s.hint,s.act,s.light,s.io,s.season,s.summary,s.cast.join(' '),'DAY'+d.n,d.m+'月'+d.d+'日',d.m+'.'+d.d,d.m+'/'+d.d,d.wk,d.wx,d.grp,(s.add||shot.has(s.ep+'|'+s.sc))?'已拍':''].join(' '))};
   // 大计划日程只列日程表场次;加戏(原大计划无)只在场次表标 ⭐(用户 12/30 裁决)
-  let rows=[...P.scenes].map((s,i)=>({s,i})).filter(x=>(!SCHF.eps.length||SCHF.eps.includes(+x.s.ep))&&(!SCHF.dates.length||(!x.s.add&&SCHF.dates.includes(`${days[x.s.day].m<6?YEAR+1:YEAR}-${pad(days[x.s.day].m)}-${pad(days[x.s.day].d)}`)))&&(!SCHF.roles.length||SCHF.roles.every(r=>x.s.cast.includes(r)))&&(!q.length||q.every(t=>hay(x.s).includes(t)))&&(!SCHF.diff||(dfl(x.s)&&!over(x.s)))&&(!SCHF.over||over(x.s))&&(!SCHF.un||(!x.s.add&&!shot.has(x.s.ep+'|'+x.s.sc))));
+  let rows=[...P.scenes].map((s,i)=>({s,i})).filter(x=>(!SCHF.eps.length||SCHF.eps.includes(+x.s.ep))&&(!SCHF.dates.length||(!x.s.add&&SCHF.dates.includes(`${days[x.s.day].m<6?YEAR+1:YEAR}-${pad(days[x.s.day].m)}-${pad(days[x.s.day].d)}`)))&&(!SCHF.roles.length||SCHF.roles.every(r=>x.s.cast.includes(r)))&&(!q.length||q.every(t=>hay(x.s).includes(t)))&&(!SCHF.diff||(dfl(x.s)&&!over(x.s)&&!isBu(x.s)))&&(!SCHF.over||over(x.s))&&(!SCHF.un||(!x.s.add&&!shot.has(x.s.ep+'|'+x.s.sc))));
   const scNo=v=>{const m=String(v).match(/\d+/);return m?+m[0]:0};
   const eff=(SCHF.eps.length&&(SCHSORT.auto||VIEW==='card'))?{key:SCHF.eps.length>1?'ep':'sc',dir:1}:SCHSORT; // 选了某一集:预设按场号递增,才看得出剧情发展顺序
   const k=eff.key,dir=eff.dir;
@@ -2551,7 +2554,7 @@ function schList(){
     ${meta?`<div class="m">${meta}</div>`:''}${(s.hint||s.act)?`<div class="hn">⚠ ${esc([s.hint,s.act].filter(Boolean).join(' · '))}</div>`:''}${s.summary?`<div class="t">${esc(cut(s.summary))}</div>`:''}
     ${s.cast.length?`<div class="c">${chips(s)}</div>`:''}</div>`};
   const trow=x=>{const s=x.s,d=s.add?{m:'',d:'',n:'',wk:''}:days[s.day],isShot=s.add||shot.has(s.ep+'|'+s.sc),night=/夜/.test(s.light||'');
-    return`<tr class="${isShot?'shotrow':''}${dfl(s)&&!over(s)?' hasdiff':''}"><td class="c1">${s.add?esc(dm(s))+'<br><small>加戏</small>':d.m+'/'+d.d+'<br><small>DAY'+d.n+'</small>'}</td><td class="c2">${esc(s.ep)}</td><td>${esc(s.sc)}${dfl(s)&&!over(s)?(s.add?'<b class="dfx" title="原大计划无">⭐</b>':'<b class="dfx" title="和实拍有差异">♦️</b>'):''}${isShot?'<i class="pl-shot">已拍</i>':''}</td><td class="${night?'ntc':''}">${esc(s.light||'')}</td><td>${esc(s.io||'')}</td><td>${esc(s.season||'')}</td><td class="wrap sm">${wrapN(cut(s.summary||''),16)}</td><td class="wrap">${chipsDesk(s)}</td><td class="num">${s.pages!=null?fmt(s.pages):esc(s.pnote||'')}</td><td class="wrap">${brk(s.loc||'',10)}</td><td>${esc(s.region||'')}</td><td class="wrap">${brk(s.main||'',10)}</td><td class="wrap">${wrapN(s.sub,10)}</td><td class="wrap hn">${brk([s.hint,s.act].filter(Boolean).join(' · '),16)}</td><td class="wrap dfc">${dfHTML(s)}</td></tr>`};
+    return`<tr class="${isShot?'shotrow':''}${dfl(s)&&!over(s)&&!isBu(s)?' hasdiff':''}"><td class="c1">${s.add?esc(dm(s))+'<br><small>加戏</small>':d.m+'/'+d.d+'<br><small>DAY'+d.n+'</small>'}</td><td class="c2">${esc(s.ep)}</td><td>${esc(s.sc)}${dfl(s)&&!over(s)&&!isBu(s)?(s.add?'<b class="dfx" title="原大计划无">⭐</b>':'<b class="dfx" title="和实拍有差异">♦️</b>'):''}${isShot?'<i class="pl-shot">已拍</i>':''}</td><td class="${night?'ntc':''}">${esc(s.light||'')}</td><td>${esc(s.io||'')}</td><td>${esc(s.season||'')}</td><td class="wrap sm">${wrapN(cut(s.summary||''),16)}</td><td class="wrap">${chipsDesk(s)}</td><td class="num">${s.pages!=null?fmt(s.pages):esc(s.pnote||'')}</td><td class="wrap">${brk(s.loc||'',10)}</td><td>${esc(s.region||'')}</td><td class="wrap">${brk(s.main||'',10)}</td><td class="wrap">${wrapN(s.sub,10)}</td><td class="wrap hn">${brk([s.hint,s.act].filter(Boolean).join(' · '),16)}</td><td class="wrap dfc">${dfHTML(s)}</td></tr>`};
   const head=SCOLS.map(([key,lab,cls])=>key==='cast'||key==='diff'?`<th>${lab}</th>`:`<th class="sortable${cls?' '+cls:''}${k===key?' sorted':''}" data-sk="${key}" title="点一下排序,再点一下反向">${lab}<i>${k===key?(dir>0?'▲':'▼'):''}</i></th>`).join('');
   $('#schList').innerHTML=rows.length?`<div class="pl-cards"><div class="pl-list">${rows.map(card).join('')}</div><div class="tot" style="color:var(--accent);font-size:13px;padding:10px 4px">合计 ${rows.length} 场 · ${fmt(tp)} 页</div></div>
   <div class="scroll mtable pl-tblwrap"><table class="pl-tbl"><thead><tr>${head}</tr></thead><tbody>${rows.map(trow).join('')}</tbody><tfoot><tr><th colspan="9" style="text-align:left">合计 ${rows.length} 场</th><th colspan="6" class="num" style="text-align:left">${fmt(tp)} 页</th></tr></tfoot></table></div>
