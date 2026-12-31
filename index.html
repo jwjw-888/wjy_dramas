@@ -1985,7 +1985,7 @@ const T2S=(()=>{const t="喪為舉樂書亂產傷蘭內擊匱單賣廳縣場奪�
 const toSimp=x=>String(x||'').replace(/[\u3400-\u9fff]/g,c=>T2S[c]||c).toLowerCase();
 let NPONLY=false,DFONLY=false;
 function filtered(){
-  const dfk=DFONLY&&PLAN?(()=>{const add=new Set(planAdded().map(x=>x.id)),dd=dbDiff();return new Set(S.scenes.filter(s=>!add.has(s.id)&&(dd.get(s.id)||[]).some(x=>x!==BUTXT)).map(s=>s.id))})():null; // 「已拍但大计划没有」的场次(★)不算在里面
+  const dfk=DFONLY&&PLAN?(()=>{const add=new Set(planAdded().map(x=>x.id)),dd=dbDiff();return new Set(S.scenes.filter(s=>!add.has(s.id)&&(dd.get(s.id)||[]).some(x=>!x.startsWith(BUTXT))).map(s=>s.id))})():null; // 「已拍但大计划没有」的场次(★)不算在里面
   const npk=NPONLY&&PLAN?new Set(planAdded().map(x=>x.id)):null;
   const ep=$('#fEp').value?$('#fEp').value.split(','):[],dt=$('#fDate').value,ro=$('#fRole').value?$('#fRole').value.split('|'):[],q=toSimp($('#fQ').value.trim()),ph=$('#fPhoto').checked;
   const base=sorted();
@@ -2073,7 +2073,7 @@ function renderScenes(rows){
   const abH=[...abM.keys()].sort().map(d=>`<span class="abday">${d}　A 组 ${abM.get(d).A[0]} 场 · ${fmt(abM.get(d).A[1])} 页　B 组 ${abM.get(d).B[0]} 场 · ${fmt(abM.get(d).B[1])} 页</span>`).join('');
   const pgOf=s=>num(s.pages)!==null?`${fmt(s.pages)}<small>页</small>`:esc(s.pnote||'');
   const late=s=>/^12\.(1[7-9]|[23]\d)/.test(String(s.date||'')),grpOf=s=>{const t=String(s.date||'').split(/[\/、\\\-]/).map(x=>x.trim()).find(x=>/^\d+\.\d+[ab]$/i.test(x));return t?(/b$/i.test(t)?' grpB':' grpA'):''},grpLab=s=>s.date==='12.17a'?'A 组':s.date==='12.17b'?'B 组':'',dShow=(d,br)=>{const s=String(d||''),m=/([a-zA-Z]+)$/.exec(s),base=esc(m?s.slice(0,-m[1].length):s).replace('/',br?'/<br>':'/');return m?base+`<span class="abl ${m[1].toUpperCase()==='A'?'abA':'abB'}">${m[1].toUpperCase()==='A'?'A':'B'}</span>`:base};
-  const DD=PLAN?dbDiff():new Map(),ddL=s=>{const a=DD.get(s.id)||[];return late(s)?a.filter(x=>x!==NEWTXT&&x!==CHGTXT):a},ddHTML=s=>ddL(s).length?`<div class="pl-diff${ddL(s).length===1&&(ddL(s)[0]===NEWTXT||ddL(s)[0]===CHGTXT||ddL(s)[0]===BUTXT)?' pl-new':''}">${ddL(s).map(esc).join('<br>')}</div>`:'',ddMark=s=>ddL(s).some(x=>x!==BUTXT)&&!NOP.has(s.id)?'<b class="dfx" title="和大计划有差异">♦️</b>':'';
+  const DD=PLAN?dbDiff():new Map(),ddL=s=>{const a=DD.get(s.id)||[];return late(s)?a.filter(x=>x!==NEWTXT&&x!==CHGTXT):a},ddHTML=s=>ddL(s).length?`<div class="pl-diff${ddL(s).length===1&&(ddL(s)[0]===NEWTXT||ddL(s)[0]===CHGTXT||ddL(s)[0].startsWith(BUTXT))?' pl-new':''}">${ddL(s).map(esc).join('<br>')}</div>`:'',ddMark=s=>ddL(s).some(x=>!x.startsWith(BUTXT))&&!NOP.has(s.id)?'<b class="dfx" title="和大计划有差异">♦️</b>':'';
   const NOP=new Set(PLAN?planAdded().map(x=>x.id):[]),npTag=s=>NOP.has(s.id)&&!late(s)?'<i class="nplan" title="大计划无">⭐</i>':'';
   const chipsBr=s=>{const a=S.roles.filter(r=>s.cast[r]).map(r=>`<span class="chip rc ${s.cast[r]===2?'z':''} ${r===PINK?'pink':''}">${esc(r)}</span>`);return`<div class="rl">${a.join('')}</div>`};
   const chipsOf=s=>S.roles.filter(r=>s.cast[r]).map(r=>`<span class="chip rc ${s.cast[r]===2?'z':''} ${r===PINK?'pink':''}">${esc(r)}</span>`).join('');
@@ -2441,7 +2441,9 @@ function planAdded(){ // 加戏:场次表(已拍)里有、拍摄日程表里找�
    .sort((a,b)=>(+a.ep-+b.ep)||(parseInt(String(a.sc))||0)-(parseInt(String(b.sc))||0)||String(a.sc).localeCompare(String(b.sc)));
 }
 /* 大计划日程与已拍场次的差异(日程页和场次表共用) */
-const isBuShot=ps=>/^补[：:]/.test(String(ps.summary||'')),BUTXT='补拍镜头'; // 大计划概要「补：」=已拍场次补拍镜头(用户12/31裁决):不是差异,只备注补拍镜头
+const isBuShot=ps=>/^补[：:]/.test(String(ps.summary||'')),BUTXT='补拍镜头';
+const BU_TI={'4|14':'卿替','18|22':'卿替','17|7':'卿替','17|10A':'卿替','9|3':'卿替','14|4':'卿替','24|26':'封替'}; // 补镜头替别(用户12/31):依实拍内容判谁写字(卿总结/记录/析疑录=卿替,24集26封主观=封替);7集2补、13集7判不了不猜,只写补拍镜头;30集17A卿封两人镜头不加替别
+const buTxt=ps=>BUTXT+(BU_TI[ps.ep+'|'+ps.sc]?'（'+BU_TI[ps.ep+'|'+ps.sc]+'）':''); // 大计划概要「补：」=已拍场次补拍镜头(用户12/31裁决):不是差异,只备注补拍镜头
 const NEWTXT='原大计划无,新加场次',CHGTXT='场次更动',newTxt=x=>{const pn=PLAN_NOTE.find(m=>m[0]===String(x.ep)&&m[1]===String(x.sc));return pn?pn[2]:(isNS(x.ep,x.sc)?CHGTXT:NEWTXT)};
 function planDiff(scope){
   const P=scope==='all'?{days:PLAN.days,scenes:ePS(),roles:PLAN.roles}:{days:PLAN.days,scenes:vPS(),roles:PLAN.roles},days=P.days,ADD=planAdded().filter(x=>scope==='all'||inV(x));
@@ -2457,7 +2459,7 @@ function planDiff(scope){
     if(!ms.length){ms=S.scenes.filter(d=>sameScene(d,ps));split=true}
     if(!ms.length)return null;
     IDS.set(pk,ms.map(d=>d.id));
-    if(isBuShot(ps))return[BUTXT]; // 补拍镜头:不列日期/页数/角色差异
+    if(isBuShot(ps))return[buTxt(ps)]; // 补拍镜头:不列日期/页数/角色差异
     const pn=ms.map(d=>PLAN_NOTE.find(m=>m[0]===String(d.ep)&&m[1]===String(d.sc))).find(Boolean);
     if(pn)return[pn[2]]; // 只备注原有场次,不列场号/日期/页数差异
     const out=[],mg=split&&ms.length===1?MERGED.find(m=>m[0]===String(ps.ep)&&m[1]===String(ms[0].sc)&&(ps.sc===m[2]||ps.sc===m[1]+'A')):null,
@@ -2486,7 +2488,7 @@ function planDiff(scope){
     return out;
   };
   const today=(()=>{const n=new Date();return n.getFullYear()*10000+(n.getMonth()+1)*100+n.getDate()})(); // 带年份比:1 月计划是 2027 年,12 月时还是将来,不能标过期未拍
-  const dfl=ps=>{if(isBuShot(ps))return[BUTXT]; // 补拍镜头不算差异、不算过期未拍
+  const dfl=ps=>{if(isBuShot(ps))return[buTxt(ps)]; // 补拍镜头不算差异、不算过期未拍
     if(ps.add)return[newTxt(ps)];
     if(!shot.has(ps.ep+'|'+ps.sc)){ // 还没拍:日程日期已经过了、场次表还没有这场 → 过期未拍(取消?顺延?);将来拍了,就改归「和大计划有差异」
       const u=(ps.unsure||[]).filter(r=>ps.cast.includes(r)),d=days[ps.day];
@@ -2494,7 +2496,7 @@ function planDiff(scope){
       return['未拍（取消?顺延?）']}
     const o=diffOf(ps);return o&&o.length?o:null};
   const over=ps=>!ps.add&&!isBuShot(ps)&&!shot.has(ps.ep+'|'+ps.sc)&&!!dfl(ps); // 过期未拍
-  const dfHTML=ps=>{const o=dfl(ps);return o?`<div class="pl-diff${o.length===1&&(o[0]===NEWTXT||o[0]===CHGTXT||o[0]===BUTXT)?' pl-new':''}${over(ps)?' pl-over':''}">${o.map(esc).join('<br>')}</div>`:''};
+  const dfHTML=ps=>{const o=dfl(ps);return o?`<div class="pl-diff${o.length===1&&(o[0]===NEWTXT||o[0]===CHGTXT||o[0].startsWith(BUTXT))?' pl-new':''}${over(ps)?' pl-over':''}">${o.map(esc).join('<br>')}</div>`:''};
   return{P,days,ADD,shot,diffOf,dfl,dfHTML,IDS,over,isBu:isBuShot};
 }
 let DBDIFF_C=null;
