@@ -2007,7 +2007,7 @@ const COLS=[['date','日期'],['ep','集'],['sc','场'],['light','景光'],['dn'
 function sorted(){
   const k=s=>parseInt(s.sc)||0;
   const byEp=(a,b)=>a.ep-b.ep||k(a)-k(b)||String(a.sc).localeCompare(String(b.sc),'zh',{numeric:true});
-  const dk=s=>{const m=String(s.date||'').match(/(\d{1,2})\.(\d{1,2})/);return m?(+m[1])*100+(+m[2]):null}; // 跨天取第一个 月.日
+  const dk=s=>{const m=String(s.date||'').match(/(\d{1,2})\.(\d{1,2})/);return m?((+m[1]<6?+m[1]+12:+m[1]))*100+(+m[2]):null}; // 1月(2027)排在12月后 // 跨天取第一个 月.日
   const txt=f=>s=>{const t=cut(s[f]).trim();return t||null};
   const val={ // 取每一场在该列的排序值;null=空白,永远排在最后
     date:dk, ep:s=>s.ep||null, sc:s=>k(s)||null, light:txt('light'), dn:s=>lnOf(s)||null, place:txt('place'), main:txt('main'), sub:txt('sub'), summary:txt('summary'),
@@ -2401,9 +2401,9 @@ function renderSched(box){
 const _nb=x=>{const q=/^(\d+)[A-Z]?$/.exec(String(x));return q?q[1]:null};
 const _nz=t=>toSimp(String(t||'').replace(/【[^】]*】?/g,'').replace(/[\s\p{P}\p{S}]/gu,''));
 const _sim=(a,b)=>{a=_nz(a);b=_nz(b);if(!a||!b)return 1;if(a.includes(b)||b.includes(a))return 1;const g=t=>{const o=new Set();for(let i=0;i<t.length-1;i++)o.add(t.slice(i,i+2));return o},A=g(a),B=g(b);if(!A.size||!B.size)return 1;let c=0;A.forEach(x=>{if(B.has(x))c++});return 2*c/(A.size+B.size)};
-const NOTSAME=[['25','24'],['27','4']]; // 用户指定:场次表 25集24(青雷闯讼铺抓人)不是日程表 25集24(师爷报告青雷报官):算新加场次(场次更动),日程那场仍未拍
+const NOTSAME=[['25','24'],['27','4'],['15','25B']]; // 2027/1/1用户裁决:15集25A=大计划15集25改场次名,25B是新加场次 // 用户指定:场次表 25集24(青雷闯讼铺抓人)不是日程表 25集24(师爷报告青雷报官):算新加场次(场次更动),日程那场仍未拍
 const isNS=(ep,sc)=>NOTSAME.some(m=>m[0]===String(ep)&&m[1]===String(sc));
-const SAME_MANUAL=[['20','21','19'],['26','20','21'],['25','25','24'],['25','26','25']]; // 用户 12/23 确认:场次表 25集25(师爷报告青雷报官)=大计划 25集24 改场号;12/25 确认:25集26(公堂审张八弟)=大计划 25集25 改场号,与旧25集26(查证张八弟身份)场次撞号、两场并存
+const SAME_MANUAL=[['20','21','19'],['26','20','21'],['25','25','24'],['25','26','25'],['15','25A','25']]; // 2027/1/1用户裁决:15集25A=大计划15集25,标场次变更 // 用户 12/23 确认:场次表 25集25(师爷报告青雷报官)=大计划 25集24 改场号;12/25 确认:25集26(公堂审张八弟)=大计划 25集25 改场号,与旧25集26(查证张八弟身份)场次撞号、两场并存
 const isCourt25=d=>String(d.ep)==='25'&&String(d.sc)==='26'&&String(d.summary||'').includes('公堂审张八弟'); // 撞号两场只认公堂场对应大计划25集25,旧查证场不受影响
 const remapOf=(ep,sc)=>SAME_MANUAL.find(m=>m[0]===String(ep)&&m[1]===String(sc)&&m[1]!==m[2]&&NOTSAME.some(n=>n[0]===m[0]&&n[1]===m[2])); // 改场号且原场号另有已拍场次占用时,实拍场只对应日程原场号,不对应同号日程场
 const PLAN_NOTE=[['13','1D','原有13集1，0.6页']]; // 用户指定:13集1D(小温言轻上妆)不是大计划13集1(温父卖子入梨园),只备注原有13集1、0.6页,不列场号/日期/页数差异 // 用户指定:[集, 场次表场号, 日程表场号] 内容相同、拍摄时改了场号(20集19→21:乔装货郎盯梢)
@@ -2582,7 +2582,7 @@ function openScene(id){
 const cut2=v=>v==null?'':String(v);
 const YEAR=new Date().getFullYear();
 const pad=n=>String(n).padStart(2,'0');
-function dateToInput(s){const m=String(s||'').match(/(\d{1,2})\.(\d{1,2})/g)||[];return m.map(x=>{const[a,b]=x.split('.');return`${YEAR}-${pad(a)}-${pad(b)}`})}
+function dateToInput(s){const m=String(s||'').match(/(\d{1,2})\.(\d{1,2})/g)||[];return m.map(x=>{const[a,b]=x.split('.');return`${+a<6?2027:2026}-${pad(a)}-${pad(b)}`})}
 function inputToDate(v){if(!v)return'';const[,m,d]=v.split('-');return`${+m}.${pad(d)}`}
 function fillEps(cur){
   const sel=$('#form').ep;let o='<option value="">请选择</option>';
@@ -2765,8 +2765,8 @@ document.querySelectorAll('.vsw button').forEach(b=>b.onclick=()=>{
 applyView();
 
 /* ---- 拍摄日期:日历选择(取代很长的下拉选单) ---- */
-const dTok=str=>(String(str||'').match(/\d{1,2}\.\d{1,2}/g)||[]).map(t=>{const[a,b]=t.split('.');return+a*100+ +b});
-function dateHas(str,iso){const[,m,d]=iso.split('-');return dTok(str).includes(+m*100+ +d)} // 只比对实际出现的日期:一場拍兩天,兩天都選得到,中間日期選不到
+const dTok=str=>(String(str||'').match(/\d{1,2}\.\d{1,2}/g)||[]).map(t=>{const[a,b]=t.split('.');return(+a<6?+a+12:+a)*100+ +b}); // 1月=13月跨年排序
+function dateHas(str,iso){const[,m,d]=iso.split('-');return dTok(str).includes((+m<6?+m+12:+m)*100+ +d)} // 只比对实际出现的日期:一場拍兩天,兩天都選得到,中間日期選不到
 let CAL={y:YEAR,m:10},CALM='scenes'; // CALM:日历用在哪一页('scenes' 场次表 / 'plan' 大计划日程);拍摄日期可以复选
 const calSel=()=>CALM==='plan'?[...SCHF.dates]:CALM==='simple'?[...SIMPF.dates]:($('#fDate').value?$('#fDate').value.split(','):[]);
 function calCnt(iso){if(CALM==='simple')return SIMPDATA.items.filter(x=>x.date===iso).length;if(CALM==='plan'){const[,m,d]=iso.split('-');return vPS().filter(s=>PLAN.days[s.day].m===+m&&PLAN.days[s.day].d===+d).length}return S.scenes.filter(s=>dateHas(s.date,iso)).length}
